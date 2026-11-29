@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type Registro, type Usuario, type Vinculo } from '../api';
 import { Selo, useAcao, valores } from '../comum';
+import { useFiltro } from '../filtro';
 
 interface Campo { nome: string; rotulo: string; tipo?: 'text' | 'number' | 'date'; opcoes?: [string, string][]; opcional?: boolean }
 
 const ENTIDADES: Record<string, string> = {
   alunos: 'Alunos', professores: 'Professores', turmas: 'Turmas', disciplinas: 'Disciplinas', salas: 'Salas',
 };
-
-/** Compara nomes sem diferenciar acentos nem maiúsculas. */
-const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 
 function campos(entidade: string, contas: Usuario[]): Campo[] {
   const nome: Campo = { nome: 'nome', rotulo: 'Nome' };
@@ -44,10 +42,8 @@ export function Cadastros() {
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [editando, setEditando] = useState<Registro | null>(null);
   const [contas, setContas] = useState<Usuario[]>([]);
-  const [busca, setBusca] = useState('');
   const { executar, mensagem } = useAcao();
-  const termo = normalizar(busca);
-  const filtrados = registros.filter((r) => normalizar(r.nome).includes(termo));
+  const { filtrados, campo, nadaEncontrado, limpar } = useFiltro(registros, (r) => r.nome);
 
   const carregar = useCallback(() => executar(async () => {
     setRegistros(await api<Registro[]>('GET', `/${entidade}`));
@@ -57,7 +53,7 @@ export function Cadastros() {
   useEffect(() => {
     setRegistros([]);
     setEditando(null);
-    setBusca('');
+    limpar();
     void carregar();
   }, [carregar]);
 
@@ -104,15 +100,7 @@ export function Cadastros() {
       </form>
       {mensagem}
 
-      {registros.length > 0 && (
-        <div className="filtro">
-          <label>
-            Buscar por nome
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Digite parte do nome" autoComplete="off" />
-          </label>
-          <span aria-live="polite">Mostrando {filtrados.length} de {registros.length}</span>
-        </div>
-      )}
+      {campo}
       {filtrados.length > 0 && <div className="tabela rolavel" tabIndex={0} role="region" aria-label={`Lista de ${ENTIDADES[entidade].toLowerCase()}`}><table>
         <thead><tr><th>Nome</th><th>Situação</th><th className="acoes">Ações</th></tr></thead>
         <tbody>
@@ -134,7 +122,7 @@ export function Cadastros() {
           ))}
         </tbody>
       </table></div>}
-      {registros.length > 0 && filtrados.length === 0 && <p className="vazio">Nenhum nome encontrado para “{busca}”.</p>}
+      {nadaEncontrado}
       {registros.length === 0 && <p className="vazio">Nenhum registro ainda. Use o formulário acima para cadastrar.</p>}
     </>
   );
@@ -144,6 +132,7 @@ export function Organizacao() {
   const [listas, setListas] = useState<Record<string, Registro[]>>({});
   const [vinculos, setVinculos] = useState<Vinculo[]>([]);
   const { executar, mensagem } = useAcao();
+  const filtro = useFiltro(vinculos, (v) => `${v.turma} ${v.disciplina} ${v.professor}`, 'Buscar por turma, disciplina ou professor');
 
   const carregar = useCallback(() => executar(async () => {
     const nomes = ['alunos', 'professores', 'turmas', 'disciplinas'];
@@ -192,8 +181,10 @@ export function Organizacao() {
         {escolha('professorId', 'Professor', 'professores')}
         <button type="submit">Vincular</button>
       </form>
-      <ul className="lista">
-        {vinculos.map((v) => (
+      {filtro.campo}
+      {filtro.nadaEncontrado}
+      <ul className="lista rolavel" tabIndex={0} aria-label="Vínculos">
+        {filtro.filtrados.map((v) => (
           <li key={v.id}>
             <span>{v.turma} ({v.ano}) · {v.disciplina} · {v.professor}</span>
             <button className="pequeno perigo" onClick={async () => {
@@ -210,6 +201,7 @@ export function Organizacao() {
 export function Contas() {
   const [contas, setContas] = useState<(Usuario & { ativo: boolean })[]>([]);
   const { executar, mensagem } = useAcao();
+  const filtro = useFiltro(contas, (c) => `${c.nome} ${c.login}`, 'Buscar por nome ou login');
   const carregar = useCallback(
     () => executar(async () => setContas(await api('GET', '/acesso/usuarios'))), [executar]);
 
@@ -239,8 +231,10 @@ export function Contas() {
         <button type="submit">Criar conta</button>
       </form>
       {mensagem}
-      <ul className="lista">
-        {contas.map((c) => (
+      {filtro.campo}
+      {filtro.nadaEncontrado}
+      <ul className="lista rolavel" tabIndex={0} aria-label="Contas">
+        {filtro.filtrados.map((c) => (
           <li key={c.id}>
             <span>{c.nome} · {c.login} · {c.papel === 'gestao' ? 'Coordenação' : 'Professor'}</span>
             <Selo texto={c.ativo ? 'ativo' : 'inativo'} />

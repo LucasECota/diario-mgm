@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type Usuario } from '../api';
 import { Selo, useAcao, useVinculos, valores } from '../comum';
+import { useFiltro } from '../filtro';
 
 interface Aula { id: number; data: string; numero: number }
 interface Linha { alunoId: number; nome: string; presente: boolean }
@@ -15,6 +16,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
   const [corrigindo, setCorrigindo] = useState<Aula | null>(null);
   const { executar, mensagem } = useAcao();
   const gestao = usuario.papel === 'gestao';
+  const alunos = useFiltro(linhas, (l) => l.nome, 'Buscar aluno');
 
   // O quadro de notas já traz os alunos da turma, com a mesma permissão da chamada.
   const alunosDaTurma = useCallback(
@@ -91,7 +93,10 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
               <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: true })))}>Todos presentes</button>
               <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: false })))}>Todos ausentes</button>
             </div>
-            {linhas.map((l) => (
+            {alunos.campo}
+            {alunos.nadaEncontrado}
+            <div className="presencas rolavel">
+            {alunos.filtrados.map((l) => (
               <label key={l.alunoId} className="marca">
                 <input type="checkbox" checked={l.presente} onChange={(e) => setLinhas(
                   linhas.map((x) => (x.alunoId === l.alunoId ? { ...x, presente: e.target.checked } : x)))} />
@@ -99,6 +104,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
                 <Selo texto={l.presente ? 'presente' : 'falta'} />
               </label>
             ))}
+            </div>
           </fieldset>
           <button type="submit">Salvar chamada</button>
           {corrigindo && <button type="button" onClick={() => void carregar()}>Cancelar</button>}
@@ -108,7 +114,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
         <>
           <h3>Chamadas salvas</h3>
           {aulas.length === 0 && <p className="vazio">Nenhuma chamada salva para essa turma e disciplina.</p>}
-          <ul className="lista">
+          <ul className="lista rolavel" tabIndex={0} aria-label="Chamadas salvas">
             {aulas.map((a) => (
               <li key={a.id}>
                 <span>{a.data.split('-').reverse().join('/')} · aula {a.numero}</span>

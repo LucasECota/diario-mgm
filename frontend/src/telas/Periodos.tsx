@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type Usuario } from '../api';
 import { Selo, useAcao } from '../comum';
+import { useFiltro } from '../filtro';
 
 interface Periodo { bimestre: number; fechado: boolean }
 interface Liberacao {
@@ -14,6 +15,7 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
   const [pedidos, setPedidos] = useState<Liberacao[]>([]);
   const { executar, mensagem } = useAcao();
   const gestao = usuario.papel === 'gestao';
+  const filtro = useFiltro(pedidos, (l) => `${l.solicitante} ${l.turma} ${l.disciplina}`, 'Buscar por professor, turma ou disciplina');
 
   const carregar = useCallback(() => executar(async () => {
     setPeriodos(await api('GET', `/historico/periodos/${ano}`));
@@ -49,8 +51,10 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
         ))}
       </ul>
       <h3>Pedidos de liberação</h3>
-      <ul className="lista">
-        {pedidos.map((l) => (
+      {filtro.campo}
+      {filtro.nadaEncontrado}
+      <ul className="lista rolavel" tabIndex={0} aria-label="Pedidos de liberação">
+        {filtro.filtrados.map((l) => (
           <li key={l.id}>
             <span>{l.solicitante} · {l.turma} ({l.ano}) · {l.disciplina} · {l.bimestre}º bim. · “{l.motivo}”</span>
             <Selo texto={l.situacao} />

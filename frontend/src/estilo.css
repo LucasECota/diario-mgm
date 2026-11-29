@@ -132,6 +132,9 @@ tbody tr:hover { background: var(--primaria-clara); }
 /* Listas longas rolam dentro da própria área, com o cabeçalho sempre visível */
 .rolavel { max-height: min(28rem, 60vh); overflow: auto; scrollbar-gutter: stable; }
 .rolavel thead th { position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 var(--borda); }
+ul.lista.rolavel { overflow-y: auto; }
+.presencas { border-top: 1px solid var(--borda); }
+fieldset .filtro { margin: 0 0.5rem 0.5rem; }
 .filtro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1.5rem; }
 .filtro label { flex: 1 1 16rem; max-width: 26rem; }
 .filtro span { color: var(--texto-suave); font-size: 0.9rem; }

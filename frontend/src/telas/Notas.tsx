@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type Usuario } from '../api';
 import { Selo, useAcao, useVinculos, valores } from '../comum';
+import { useFiltro } from '../filtro';
 
 interface Bimestre { bimestre: number; nota: number; recuperacao: number | null; valida: number }
 interface Linha {
@@ -16,6 +17,7 @@ export function Notas({ usuario }: { usuario: Usuario }) {
   const { atual, seletor } = useVinculos();
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const { executar, mensagem } = useAcao();
+  const filtro = useFiltro(linhas, (l) => l.nome, 'Buscar aluno');
 
   const carregar = useCallback(async () => {
     if (!atual) {
@@ -61,12 +63,14 @@ export function Notas({ usuario }: { usuario: Usuario }) {
           </form>
           {mensagem}
 
-          <div className="tabela"><table className="notas">
+          {filtro.campo}
+          {filtro.nadaEncontrado}
+          <div className="tabela rolavel" tabIndex={0} role="region" aria-label="Quadro de notas"><table className="notas">
             <thead>
               <tr><th>Aluno</th><th>1º</th><th>2º</th><th>3º</th><th>4º</th><th>Final</th><th>Frequência</th><th>Situação</th></tr>
             </thead>
             <tbody>
-              {linhas.map((l) => (
+              {filtro.filtrados.map((l) => (
                 <tr key={l.alunoId}>
                   <td>{l.nome}</td>
                   {[1, 2, 3, 4].map((n) => {
