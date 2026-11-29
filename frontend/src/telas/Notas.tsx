@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Usuario } from '../api';
 import { Selo, useAcao, useVinculos, valores } from '../comum';
 import { useFiltro } from '../filtro';
+import { AnoTodo } from './AnoTodo';
 
 interface Bimestre { bimestre: number; nota: number; recuperacao: number | null; valida: number }
 interface Linha {
@@ -14,18 +15,38 @@ const br = (n: number) => n.toLocaleString('pt-BR');
 const numero = (v: string) => (v === '' ? null : Number(v.replace(',', '.')));
 
 export function Notas({ usuario }: { usuario: Usuario }) {
+  const [visao, setVisao] = useState<'disciplina' | 'ano'>('disciplina');
+  return (
+    <>
+      <div className="sub" role="group" aria-label="Visão das notas">
+        <button aria-pressed={visao === 'disciplina'} onClick={() => setVisao('disciplina')}>Por disciplina</button>
+        <button aria-pressed={visao === 'ano'} onClick={() => setVisao('ano')}>Ano todo</button>
+      </div>
+      {visao === 'ano' ? <AnoTodo /> : <PorDisciplina usuario={usuario} />}
+    </>
+  );
+}
+
+function PorDisciplina({ usuario }: { usuario: Usuario }) {
   const { atual, seletor } = useVinculos();
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const { executar, mensagem } = useAcao();
   const filtro = useFiltro(linhas, (l) => l.nome, 'Buscar aluno');
 
+  // Só a carga mais recente vale: uma resposta atrasada de outra turma é descartada.
+  const carga = useRef(0);
   const carregar = useCallback(async () => {
+    const minha = ++carga.current;
     if (!atual) {
       setLinhas([]);
       return;
     }
-    setLinhas(await api('GET', `/notas?turmaId=${atual.turmaId}&disciplinaId=${atual.disciplinaId}`));
+    const quadro = await api<Linha[]>('GET', `/notas?turmaId=${atual.turmaId}&disciplinaId=${atual.disciplinaId}`);
+    if (minha === carga.current) setLinhas(quadro);
   }, [atual?.id]);
+
+  // Ao trocar de turma, não deixa na tela as notas da anterior.
+  useEffect(() => setLinhas([]), [atual?.id]);
 
   useEffect(() => {
     void executar(carregar);

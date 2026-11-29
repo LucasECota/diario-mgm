@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type Usuario } from '../api';
 import { Selo, useAcao, useVinculos, valores } from '../comum';
 import { useFiltro } from '../filtro';
@@ -9,12 +9,32 @@ interface Quadro { alunoId: number; nome: string }
 
 const hoje = () => new Intl.DateTimeFormat('en-CA').format(new Date());
 
+function Detalhe({ linhas }: { linhas: Linha[] }) {
+  const grupos = [
+    { titulo: 'Faltaram', nomes: linhas.filter((l) => !l.presente), selo: 'falta' },
+    { titulo: 'Presentes', nomes: linhas.filter((l) => l.presente), selo: 'presente' },
+  ];
+  return (
+    <div className="detalhe">
+      {grupos.map((g) => (
+        <section key={g.titulo}>
+          <h4><Selo texto={g.selo} /> {g.titulo} ({g.nomes.length})</h4>
+          {g.nomes.length === 0
+            ? <p className="dica">Ninguém.</p>
+            : <ul>{g.nomes.map((l) => <li key={l.alunoId}>{l.nome}</li>)}</ul>}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function Chamada({ usuario }: { usuario: Usuario }) {
   const { atual, seletor } = useVinculos();
   const [aulas, setAulas] = useState<Aula[]>([]);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [corrigindo, setCorrigindo] = useState<Aula | null>(null);
   const { executar, mensagem } = useAcao();
+  const [vista, setVista] = useState<{ aulaId: number; linhas: Linha[] } | null>(null);
   const gestao = usuario.papel === 'gestao';
   const alunos = useFiltro(linhas, (l) => l.nome, 'Buscar aluno');
 
@@ -23,33 +43,54 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
     () => api<Quadro[]>('GET', `/notas?turmaId=${atual!.turmaId}&disciplinaId=${atual!.disciplinaId}`),
     [atual]);
 
+  // Só a carga mais recente vale: uma resposta atrasada de outra turma é descartada.
+  const carga = useRef(0);
   const carregar = useCallback(() => executar(async () => {
+    const minha = ++carga.current;
     setCorrigindo(null);
-    if (!atual) {
-      setLinhas([]);
-      setAulas([]);
-      return;
-    }
-    const alunos = await alunosDaTurma();
+    setVista(null);
+    setLinhas([]);
+    setAulas([]);
+    if (!atual) return;
+    const [alunos, salvas] = await Promise.all([
+      alunosDaTurma(),
+      api<Aula[]>('GET', `/chamadas?turmaId=${atual.turmaId}&disciplinaId=${atual.disciplinaId}`),
+    ]);
+    if (minha !== carga.current) return;
     // Todos começam como presentes: o professor só marca as faltas.
     setLinhas(alunos.map((a) => ({ alunoId: a.alunoId, nome: a.nome, presente: true })));
-    setAulas(await api('GET', `/chamadas?turmaId=${atual.turmaId}&disciplinaId=${atual.disciplinaId}`));
+    setAulas(salvas);
   }), [atual?.id, executar]);
 
   useEffect(() => {
     void carregar();
   }, [carregar]);
 
+  /** Presenças de uma chamada salva, com os nomes dos alunos em ordem alfabética. */
+  async function lerChamada(aulaId: number): Promise<Linha[]> {
+    const [{ presencas }, turma] = await Promise.all([
+      api<{ presencas: { alunoId: number; presente: boolean }[] }>('GET', `/chamadas/${aulaId}`),
+      alunosDaTurma(),
+    ]);
+    return presencas
+      .map((p) => ({ ...p, nome: turma.find((a) => a.alunoId === p.alunoId)?.nome ?? `Aluno ${p.alunoId}` }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+
+  async function ver(aula: Aula) {
+    if (vista?.aulaId === aula.id) {
+      setVista(null);
+      return;
+    }
+    await executar(async () => setVista({ aulaId: aula.id, linhas: await lerChamada(aula.id) }));
+  }
+
   async function abrir(aula: Aula) {
     await executar(async () => {
-      const [{ presencas }, alunos] = await Promise.all([
-        api<{ presencas: { alunoId: number; presente: boolean }[] }>('GET', `/chamadas/${aula.id}`),
-        alunosDaTurma(),
-      ]);
-      setLinhas(presencas.map((p) => ({
-        ...p, nome: alunos.find((a) => a.alunoId === p.alunoId)?.nome ?? `Aluno ${p.alunoId}`,
-      })));
+      setLinhas(await lerChamada(aula.id));
       setCorrigindo(aula);
+      setVista(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
@@ -114,11 +155,19 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
         <>
           <h3>Chamadas salvas</h3>
           {aulas.length === 0 && <p className="vazio">Nenhuma chamada salva para essa turma e disciplina.</p>}
-          <ul className="lista rolavel" tabIndex={0} aria-label="Chamadas salvas">
+          {aulas.length > 0 && <p className="dica">Clique em uma chamada para ver quem faltou e quem estava presente.</p>}
+          <ul className="lista rolavel chamadas" tabIndex={0} aria-label="Chamadas salvas">
             {aulas.map((a) => (
               <li key={a.id}>
-                <span>{a.data.split('-').reverse().join('/')} · aula {a.numero}</span>
+                <button
+                  type="button" className="abrir" aria-expanded={vista?.aulaId === a.id}
+                  onClick={() => void ver(a)}
+                >
+                  <span aria-hidden="true">{vista?.aulaId === a.id ? '▾' : '▸'}</span>
+                  {a.data.split('-').reverse().join('/')} · aula {a.numero}
+                </button>
                 {gestao && <button className="pequeno" onClick={() => void abrir(a)}>Corrigir</button>}
+                {vista?.aulaId === a.id && <Detalhe linhas={vista.linhas} />}
               </li>
             ))}
           </ul>
