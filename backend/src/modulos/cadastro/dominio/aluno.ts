@@ -1,4 +1,5 @@
 // Regra de domínio do módulo Cadastro. Não pode importar express, knex, pg ou pdfmake.
+import { ErroValidacao } from '../../../erros';
 
 export const TAMANHO_MAXIMO_NOME = 200;
 
@@ -12,12 +13,7 @@ export interface NovoAluno {
   nome: string;
 }
 
-export class ErroValidacao extends Error {
-  constructor(mensagem: string) {
-    super(mensagem);
-    this.name = 'ErroValidacao';
-  }
-}
+export { ErroValidacao };
 
 /** Valida e normaliza os dados de um novo aluno (H01, base). */
 export function validarNovoAluno(entrada: unknown): NovoAluno {

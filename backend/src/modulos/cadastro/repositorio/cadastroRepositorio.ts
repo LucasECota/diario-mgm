@@ -1,0 +1,99 @@
+import type { Knex } from 'knex';
+import type { Entidade } from '../dominio/entidades';
+
+export type Registro = Record<string, unknown> & { id: number; ativo: boolean };
+
+const camel = (linha: Record<string, unknown>): Registro =>
+  Object.fromEntries(
+    Object.entries(linha).map(([k, v]) => [k.replace(/_(\w)/g, (_, c: string) => c.toUpperCase()), v]),
+  ) as Registro;
+
+/** Único ponto do módulo Cadastro que fala com o banco (cadastros gerais). */
+export class CadastroRepositorio {
+  constructor(private readonly db: Knex) {}
+
+  private consulta(entidade: Entidade) {
+    const colunas: unknown[] = ['*'];
+    if (entidade === 'alunos') colunas.push(this.db.raw("to_char(data_nascimento, 'YYYY-MM-DD') as data_nascimento"));
+    return this.db(entidade).select(colunas as string[]);
+  }
+
+  async listar(entidade: Entidade): Promise<Registro[]> {
+    return (await this.consulta(entidade).orderBy('nome').orderBy('id')).map(camel);
+  }
+
+  async buscar(entidade: Entidade, id: number): Promise<Registro | undefined> {
+    const linha = await this.consulta(entidade).where({ id }).first();
+    return linha && camel(linha);
+  }
+
+  async inserir(entidade: Entidade, dados: object): Promise<Registro> {
+    const [{ id }] = await this.db(entidade).insert(dados).returning('id');
+    return (await this.buscar(entidade, id))!;
+  }
+
+  async atualizar(entidade: Entidade, id: number, dados: object): Promise<boolean> {
+    return (await this.db(entidade).where({ id }).update(dados)) > 0;
+  }
+
+  async matriculaDoAno(alunoId: number, ano: number) {
+    return this.db('matriculas').where({ aluno_id: alunoId, ano }).first();
+  }
+
+  async inserirMatricula(alunoId: number, turmaId: number, ano: number) {
+    await this.db('matriculas').insert({ aluno_id: alunoId, turma_id: turmaId, ano });
+  }
+
+  async alunosDaTurma(turmaId: number): Promise<{ id: number; nome: string }[]> {
+    return this.db('matriculas as m')
+      .join('alunos as a', 'a.id', 'm.aluno_id')
+      .where({ 'm.turma_id': turmaId, 'a.ativo': true })
+      .select('a.id', 'a.nome')
+      .orderBy('a.nome');
+  }
+
+  async professorDoUsuario(usuarioId: number): Promise<{ id: number } | undefined> {
+    return this.db('professores').where({ usuario_id: usuarioId, ativo: true }).first('id');
+  }
+
+  async listarVinculos(filtro: { professorId?: number }): Promise<Vinculo[]> {
+    const consulta = this.db('vinculos as v')
+      .join('turmas as t', 't.id', 'v.turma_id')
+      .join('disciplinas as d', 'd.id', 'v.disciplina_id')
+      .join('professores as p', 'p.id', 'v.professor_id')
+      .where('v.ativo', true)
+      .select('v.id', 'v.turma_id as turmaId', 'v.disciplina_id as disciplinaId', 'v.professor_id as professorId',
+        't.nome as turma', 't.ano', 'd.nome as disciplina', 'p.nome as professor')
+      .orderBy(['t.nome', 'd.nome']);
+    if (filtro.professorId !== undefined) consulta.where('v.professor_id', filtro.professorId);
+    return consulta;
+  }
+
+  async vinculoAtivo(turmaId: number, disciplinaId: number): Promise<{ id: number; professorId: number } | undefined> {
+    return this.db('vinculos')
+      .where({ turma_id: turmaId, disciplina_id: disciplinaId, ativo: true })
+      .first('id', 'professor_id as professorId');
+  }
+
+  async inserirVinculo(turmaId: number, disciplinaId: number, professorId: number): Promise<number> {
+    const [{ id }] = await this.db('vinculos')
+      .insert({ turma_id: turmaId, disciplina_id: disciplinaId, professor_id: professorId })
+      .returning('id');
+    return id;
+  }
+
+  async inativarVinculo(id: number): Promise<boolean> {
+    return (await this.db('vinculos').where({ id }).update({ ativo: false })) > 0;
+  }
+}
+
+export interface Vinculo {
+  id: number;
+  turmaId: number;
+  disciplinaId: number;
+  professorId: number;
+  turma: string;
+  ano: number;
+  disciplina: string;
+  professor: string;
+}

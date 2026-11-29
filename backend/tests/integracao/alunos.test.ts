@@ -1,15 +1,26 @@
 import request from 'supertest';
 import type { Knex } from 'knex';
-import { criarApp } from '../../src/app';
+import { criarAcesso, criarApp } from '../../src/app';
 import { conexaoApp, prepararBanco } from './ambiente';
 
 describe('API /alunos (integração: rota, serviço, repositório e PostgreSQL)', () => {
   let dono: Knex;
   let app: Knex;
+  let token: string;
+
+  // A API de alunos é restrita à gestão: o teste entra antes com uma conta fictícia.
+  const apiDaGestao = () => {
+    const agente = request.agent(criarApp(app, acesso));
+    return agente.set('Authorization', `Bearer ${token}`);
+  };
+  let acesso: ReturnType<typeof criarAcesso>;
 
   beforeAll(async () => {
     dono = await prepararBanco();
     app = conexaoApp();
+    acesso = criarAcesso(app);
+    await acesso.garantirGestao('gestao.teste', 'senha-ficticia-teste');
+    ({ token } = await acesso.entrar({ login: 'gestao.teste', senha: 'senha-ficticia-teste' }));
   });
 
   beforeEach(async () => {
@@ -22,31 +33,31 @@ describe('API /alunos (integração: rota, serviço, repositório e PostgreSQL)'
   });
 
   it('cadastra um aluno fictício e o lista', async () => {
-    const api = criarApp(app);
+    const api = apiDaGestao();
 
-    const criado = await request(api).post('/alunos').send({ nome: 'Aluno Ficticio Teste' });
+    const criado = await api.post('/alunos').send({ nome: 'Aluno Ficticio Teste' });
     expect(criado.status).toBe(201);
     expect(criado.body).toMatchObject({ nome: 'Aluno Ficticio Teste' });
     expect(typeof criado.body.id).toBe('number');
 
-    const lista = await request(api).get('/alunos');
+    const lista = await api.get('/alunos');
     expect(lista.status).toBe(200);
     expect(lista.body).toHaveLength(1);
     expect(lista.body[0]).toMatchObject({ id: criado.body.id, nome: 'Aluno Ficticio Teste' });
   });
 
   it('responde 400 para nome vazio e não grava nada', async () => {
-    const api = criarApp(app);
+    const api = apiDaGestao();
 
-    const resposta = await request(api).post('/alunos').send({ nome: '  ' });
+    const resposta = await api.post('/alunos').send({ nome: '  ' });
     expect(resposta.status).toBe(400);
     expect(resposta.body.erro).toMatch(/obrigatório/);
 
-    expect((await request(api).get('/alunos')).body).toEqual([]);
+    expect((await api.get('/alunos')).body).toEqual([]);
   });
 
   it('responde 400 para JSON malformado', async () => {
-    const resposta = await request(criarApp(app)).post('/alunos').set('Content-Type', 'application/json').send('{ruim');
+    const resposta = await apiDaGestao().post('/alunos').set('Content-Type', 'application/json').send('{ruim');
     expect(resposta.status).toBe(400);
   });
 
