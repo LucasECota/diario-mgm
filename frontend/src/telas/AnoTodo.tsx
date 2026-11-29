@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api, type Vinculo } from '../api';
-import { Selo, useAcao } from '../comum';
+import { Nota, Selo, useAcao } from '../comum';
 import { useFiltro } from '../filtro';
 
 interface Resultado { alunoId: number; nome: string; notaFinal: number | null; situacao: string; bimestres: { valida: number }[] }
 interface Linha { alunoId: number; nome: string; porDisciplina: Record<number, Resultado> }
-
-const br = (n: number) => n.toLocaleString('pt-BR');
 
 /** Visão do ano: a turma inteira em todas as disciplinas a que o usuário tem acesso. */
 export function AnoTodo() {
@@ -61,6 +59,7 @@ export function AnoTodo() {
         <>
           <p className="dica">
             Cada célula mostra a nota final do ano e a situação. Sem os quatro bimestres, mostra a soma parcial.
+            Notas em <span className="abaixo">vermelho</span> estão abaixo da média (60% do que já foi distribuído).
           </p>
           {filtro.campo}
           {filtro.nadaEncontrado}
@@ -80,8 +79,8 @@ export function AnoTodo() {
                       return (
                         <td key={d.disciplinaId}>
                           {r.notaFinal !== null
-                            ? <><strong>{r.notaFinal}</strong><br /><Selo texto={r.situacao} /></>
-                            : <>{br(parcial)}<br /><span className="dica">parcial ({r.bimestres.length}/4)</span></>}
+                            ? <><strong><Nota valor={r.notaFinal} minimo={60} /></strong><br /><Selo texto={r.situacao} /></>
+                            : <><Nota valor={parcial} minimo={r.bimestres.length * 15} /><br /><span className="dica">parcial ({r.bimestres.length}/4)</span></>}
                         </td>
                       );
                     })}

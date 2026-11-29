@@ -54,3 +54,10 @@ const TONS: Record<string, string> = {
 
 /** Estado em destaque; o texto sempre acompanha a cor. */
 export const Selo = ({ texto }: { texto: string }) => <span className={`selo ${TONS[texto] ?? 'espera'}`}>{texto}</span>;
+
+/** Nota em vermelho quando fica abaixo da média (60% do que vale). O sublinhado evita depender só da cor. */
+export function Nota({ valor, minimo }: { valor: number; minimo: number }) {
+  const texto = valor.toLocaleString('pt-BR');
+  if (valor >= minimo) return <>{texto}</>;
+  return <span className="abaixo" title="Abaixo da média">{texto}<span className="so-leitor"> (abaixo da média)</span></span>;
+}
