@@ -64,6 +64,12 @@ export class HistoricoRepositorio {
       .update({ situacao, decidida_por: decididaPor, decidida_em: quando })) > 0;
   }
 
+  /** Tira da lista um pedido já decidido, sem apagá-lo. */
+  async removerLiberacao(id: number, trx: Transacao): Promise<boolean> {
+    return (await (trx as Knex)('liberacoes').where({ id, removida: false }).whereNot({ situacao: 'pendente' })
+      .update({ removida: true })) > 0;
+  }
+
   listarLiberacoes(usuarioId?: number) {
     const consulta = this.db('liberacoes as l')
       .join('usuarios as u', 'u.id', 'l.usuario_id')
@@ -71,6 +77,7 @@ export class HistoricoRepositorio {
       .join('disciplinas as d', 'd.id', 'l.disciplina_id')
       .select('l.id', 'u.nome as solicitante', 't.nome as turma', 't.ano', 'd.nome as disciplina', 'l.bimestre',
         'l.motivo', 'l.situacao', 'l.decidida_em as decididaEm')
+      .where('l.removida', false)
       .orderBy('l.id', 'desc');
     if (usuarioId !== undefined) consulta.where('l.usuario_id', usuarioId);
     return consulta;

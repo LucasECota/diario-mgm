@@ -29,6 +29,10 @@ export function historicoRotas(servico: HistoricoServico, { login, gestao, usuar
     await servico.decidirLiberacao(usuarioDe(req), inteiro(req.params.id, 'id'), objeto(req.body).aprovar);
     res.status(204).end();
   });
+  rotas.patch('/liberacoes/:id/remover', login, gestao, async (req, res) => {
+    await servico.removerLiberacao(usuarioDe(req), inteiro(req.params.id, 'id'));
+    res.status(204).end();
+  });
   rotas.get('/auditoria', login, gestao, async (req, res) => {
     res.json(await servico.alteracoesDe(texto(req.query.tabela, 'tabela'), texto(req.query.registro, 'registro')));
   });

@@ -58,6 +58,15 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
           <li key={l.id}>
             <span>{l.solicitante} · {l.turma} ({l.ano}) · {l.disciplina} · {l.bimestre}º bim. · “{l.motivo}”</span>
             <Selo texto={l.situacao} />
+            {gestao && l.situacao !== 'pendente' && (
+              <button className="pequeno perigo" onClick={() => {
+                const aviso = l.situacao === 'aprovada'
+                  ? ' A liberação continua valendo até completar 48 horas da aprovação.' : '';
+                if (window.confirm(`Remover este pedido da lista?${aviso}`)) {
+                  void agir(`/historico/liberacoes/${l.id}/remover`, 'PATCH', {});
+                }
+              }}>Remover</button>
+            )}
             {gestao && l.situacao === 'pendente' && (
               <>
                 <button className="pequeno" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: true })}>Aprovar</button>

@@ -102,6 +102,19 @@ export class HistoricoServico {
     return this.repositorio.listarLiberacoes(usuario.papel === 'gestao' ? undefined : usuario.id);
   }
 
+  /** Só sai da lista: uma liberação aprovada continua valendo até o fim do prazo. */
+  async removerLiberacao(usuario: Autor, id: number) {
+    await this.transacao(async (trx) => {
+      if (!(await this.repositorio.removerLiberacao(id, trx))) {
+        throw new ErroNaoEncontrado('Pedido inexistente, pendente ou já removido.');
+      }
+      await this.registrarAlteracao([{
+        tabela: 'liberacoes', registroId: String(id), campo: 'removida', valorAnterior: 'false',
+        valorNovo: 'true', autor: usuario.login, justificativa: null,
+      }], trx);
+    });
+  }
+
   async decidirLiberacao(usuario: Autor, id: number, aprovar: unknown) {
     if (typeof aprovar !== 'boolean') throw new ErroValidacao('O campo aprovar deve ser verdadeiro ou falso.');
     const ok = await this.repositorio.decidirLiberacao(id, aprovar ? 'aprovada' : 'recusada', usuario.id, this.agora());
