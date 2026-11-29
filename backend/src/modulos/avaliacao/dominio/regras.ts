@@ -1,0 +1,54 @@
+// Segredo do módulo Avaliação: fórmula da nota, recuperação e mínimos (RN02, RN03; cenário C02).
+// Cada bimestre vale 25 dos 100 pontos. As contas são feitas em centésimos para evitar erro de ponto flutuante.
+import { ErroValidacao } from '../../../erros';
+
+export const BIMESTRES = 4;
+export const MAXIMO_BIMESTRE = 25;
+export const MINIMO_BIMESTRE = 15; // 60% de 25
+export const MINIMO_FINAL = 60;
+
+export interface NotaBimestre {
+  nota: number;
+  recuperacao: number | null;
+}
+
+export type Situacao = 'em andamento' | 'aprovado' | 'reprovado';
+
+export function validarNota(valor: unknown, campo = 'nota'): number {
+  if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > MAXIMO_BIMESTRE
+    || Math.abs(valor * 100 - Math.round(valor * 100)) > 1e-9) {
+    throw new ErroValidacao(`O campo ${campo} deve ser um número de 0 a ${MAXIMO_BIMESTRE}, com até 2 casas decimais.`);
+  }
+  return valor;
+}
+
+export function validarLancamento(nota: unknown, recuperacao: unknown): NotaBimestre {
+  const n = validarNota(nota);
+  if (recuperacao === undefined || recuperacao === null) return { nota: n, recuperacao: null };
+  if (n >= MINIMO_BIMESTRE) {
+    throw new ErroValidacao(`Só há recuperação para nota abaixo de ${MINIMO_BIMESTRE} no bimestre.`);
+  }
+  return { nota: n, recuperacao: validarNota(recuperacao, 'recuperação') };
+}
+
+/**
+ * Quem tira 60% ou mais na recuperação fica com exatamente 60% no bimestre.
+ * Quem tira menos fica com a maior entre a nota do bimestre e a da recuperação.
+ */
+export function notaDoBimestre({ nota, recuperacao }: NotaBimestre): number {
+  if (nota >= MINIMO_BIMESTRE || recuperacao === null) return nota;
+  if (recuperacao >= MINIMO_BIMESTRE) return MINIMO_BIMESTRE;
+  return Math.max(nota, recuperacao);
+}
+
+/** Soma dos quatro bimestres; só a nota final é arredondada (0,5 ou mais sobe). null se faltar bimestre. */
+export function notaFinal(notas: number[]): number | null {
+  if (notas.length < BIMESTRES) return null;
+  const centesimos = notas.reduce((soma, n) => soma + Math.round(n * 100), 0);
+  return Math.round(centesimos / 100);
+}
+
+export function situacao(final: number | null, atingeFrequencia: boolean | null): Situacao {
+  if (final === null || atingeFrequencia === null) return 'em andamento';
+  return final >= MINIMO_FINAL && atingeFrequencia ? 'aprovado' : 'reprovado';
+}

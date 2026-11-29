@@ -23,6 +23,9 @@ services:
       APP_DATABASE_URL: postgres://diario_app:${APP_DB_PASSWORD:-diario_app_dev}@db:5432/${POSTGRES_DB:-diario_mgm}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-diario_app_dev}
       PORT: "3000"
+      GESTAO_LOGIN: ${GESTAO_LOGIN:-coordenacao}
+      GESTAO_SENHA: ${GESTAO_SENHA:-troque-esta-senha}
+      SEGREDO_TOKEN: ${SEGREDO_TOKEN:-}
     ports:
       - "${API_PORT:-3000}:3000"
     depends_on:
