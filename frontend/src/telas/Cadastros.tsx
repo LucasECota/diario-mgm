@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type Registro, type Usuario, type Vinculo } from '../api';
-import { useAcao, valores } from '../comum';
+import { Selo, useAcao, valores } from '../comum';
 
 interface Campo { nome: string; rotulo: string; tipo?: 'text' | 'number' | 'date'; opcoes?: [string, string][]; opcional?: boolean }
 
@@ -59,7 +59,7 @@ export function Cadastros() {
     const corpo = corpoDe(valores(evento));
     const ok = await executar(() => editando
       ? api('PUT', `/${entidade}/${editando.id}`, corpo)
-      : api('POST', `/${entidade}`, corpo));
+      : api('POST', `/${entidade}`, corpo), editando ? 'Alterações salvas.' : 'Cadastro realizado.');
     if (ok) {
       formulario.reset();
       setEditando(null);
@@ -97,22 +97,28 @@ export function Cadastros() {
       </form>
       {mensagem}
 
-      <table>
+      {registros.length > 0 && <div className="tabela"><table>
+        <thead><tr><th>Nome</th><th>Situação</th><th className="acoes">Ações</th></tr></thead>
         <tbody>
           {registros.map((r) => (
             <tr key={r.id} className={r.ativo ? '' : 'inativo'}>
-              <td>{r.nome}{entidade === 'turmas' && ` (${String(r.ano)})`}{!r.ativo && ' (inativo)'}</td>
-              <td>
-                <button onClick={() => setEditando(r)}>Editar</button>
-                <button onClick={async () => {
+              <td>{r.nome}{entidade === 'turmas' && ` (${String(r.ano)})`}</td>
+              <td><Selo texto={r.ativo ? 'ativo' : 'inativo'} /></td>
+              <td className="acoes">
+                <button className="pequeno" aria-label={`Editar ${r.nome}`} onClick={() => {
+                  setEditando(r);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}>Editar</button>
+                <button className={`pequeno ${r.ativo ? 'perigo' : ''}`} onClick={async () => {
+                  if (r.ativo && !window.confirm(`Inativar "${r.nome}"? Nada é apagado e dá para reativar depois.`)) return;
                   if (await executar(() => api('PATCH', `/${entidade}/${r.id}`, { ativo: !r.ativo }))) await carregar();
                 }}>{r.ativo ? 'Inativar' : 'Reativar'}</button>
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
-      {registros.length === 0 && <p>Nenhum registro.</p>}
+      </table></div>}
+      {registros.length === 0 && <p className="vazio">Nenhum registro ainda. Use o formulário acima para cadastrar.</p>}
     </>
   );
 }
@@ -169,11 +175,12 @@ export function Organizacao() {
         {escolha('professorId', 'Professor', 'professores')}
         <button type="submit">Vincular</button>
       </form>
-      <ul>
+      <ul className="lista">
         {vinculos.map((v) => (
           <li key={v.id}>
-            {v.turma} ({v.ano}) · {v.disciplina} · {v.professor}{' '}
-            <button onClick={async () => {
+            <span>{v.turma} ({v.ano}) · {v.disciplina} · {v.professor}</span>
+            <button className="pequeno perigo" onClick={async () => {
+              if (!window.confirm(`Remover o vínculo de ${v.professor} com ${v.disciplina} na turma ${v.turma}?`)) return;
               if (await executar(() => api('PATCH', `/vinculos/${v.id}/inativar`))) await carregar();
             }}>Remover</button>
           </li>
@@ -198,14 +205,14 @@ export function Contas() {
       <form onSubmit={async (evento) => {
         const formulario = evento.currentTarget;
         const corpo = valores(evento);
-        if (await executar(() => api('POST', '/acesso/usuarios', corpo))) {
+        if (await executar(() => api('POST', '/acesso/usuarios', corpo), 'Conta criada.')) {
           formulario.reset();
           await carregar();
         }
       }}>
         <label>Nome<input name="nome" required /></label>
         <label>Login<input name="login" required autoComplete="off" /></label>
-        <label>Senha<input name="senha" type="password" required minLength={8} autoComplete="new-password" /></label>
+        <label>Senha<input name="senha" type="password" required minLength={8} autoComplete="new-password" /><span className="dica">Mínimo de 8 caracteres</span></label>
         <label>Perfil
           <select name="papel">
             <option value="professor">Professor</option>
@@ -215,11 +222,13 @@ export function Contas() {
         <button type="submit">Criar conta</button>
       </form>
       {mensagem}
-      <ul>
+      <ul className="lista">
         {contas.map((c) => (
           <li key={c.id}>
-            {c.nome} · {c.login} · {c.papel}{!c.ativo && ' (inativa)'}{' '}
-            <button onClick={async () => {
+            <span>{c.nome} · {c.login} · {c.papel === 'gestao' ? 'Coordenação' : 'Professor'}</span>
+            <Selo texto={c.ativo ? 'ativo' : 'inativo'} />
+            <button className={`pequeno ${c.ativo ? 'perigo' : ''}`} onClick={async () => {
+              if (c.ativo && !window.confirm(`Inativar a conta "${c.login}"? A pessoa não conseguirá entrar.`)) return;
               if (await executar(() => api('PATCH', `/acesso/usuarios/${c.id}`, { ativo: !c.ativo }))) await carregar();
             }}>{c.ativo ? 'Inativar' : 'Reativar'}</button>
           </li>

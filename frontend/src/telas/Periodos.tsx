@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type Usuario } from '../api';
-import { useAcao } from '../comum';
+import { Selo, useAcao } from '../comum';
 
 interface Periodo { bimestre: number; fechado: boolean }
 interface Liberacao {
@@ -30,14 +30,18 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
 
   return (
     <>
-      <label>Ano letivo<input type="number" value={ano} onChange={(e) => setAno(Number(e.target.value))} /></label>
+      <label className="curto">Ano letivo<input type="number" value={ano} onChange={(e) => setAno(Number(e.target.value))} /></label>
       {mensagem}
-      <ul>
+      <ul className="lista">
         {periodos.map((p) => (
           <li key={p.bimestre}>
-            {p.bimestre}º bimestre: {p.fechado ? 'fechado' : 'aberto'}{' '}
+            <span>{p.bimestre}º bimestre</span>
+            <Selo texto={p.fechado ? 'fechado' : 'aberto'} />
             {gestao && (
-              <button onClick={() => void agir('/historico/periodos', 'PUT', { ano, bimestre: p.bimestre, fechado: !p.fechado })}>
+              <button className="pequeno" onClick={() => {
+                const pergunta = p.fechado ? 'Reabrir' : 'Fechar';
+                if (window.confirm(`${pergunta} o ${p.bimestre}º bimestre de ${ano}?`)) void agir('/historico/periodos', 'PUT', { ano, bimestre: p.bimestre, fechado: !p.fechado });
+              }}>
                 {p.fechado ? 'Reabrir' : 'Fechar'}
               </button>
             )}
@@ -45,20 +49,21 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
         ))}
       </ul>
       <h3>Pedidos de liberação</h3>
-      <ul>
+      <ul className="lista">
         {pedidos.map((l) => (
           <li key={l.id}>
-            {l.solicitante} · {l.turma} ({l.ano}) · {l.disciplina} · {l.bimestre}º bim. · “{l.motivo}” · {l.situacao}{' '}
+            <span>{l.solicitante} · {l.turma} ({l.ano}) · {l.disciplina} · {l.bimestre}º bim. · “{l.motivo}”</span>
+            <Selo texto={l.situacao} />
             {gestao && l.situacao === 'pendente' && (
               <>
-                <button onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: true })}>Aprovar</button>
-                <button onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: false })}>Recusar</button>
+                <button className="pequeno" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: true })}>Aprovar</button>
+                <button className="pequeno perigo" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: false })}>Recusar</button>
               </>
             )}
           </li>
         ))}
       </ul>
-      {pedidos.length === 0 && <p>Nenhum pedido.</p>}
+      {pedidos.length === 0 && <p className="vazio">Nenhum pedido.</p>}
     </>
   );
 }

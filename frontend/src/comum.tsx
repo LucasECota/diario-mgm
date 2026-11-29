@@ -16,7 +16,7 @@ export function useAcao() {
     }
   }, []);
   const mensagem = aviso && (
-    <p role={aviso.erro ? 'alert' : 'status'} className={aviso.erro ? 'erro' : 'sucesso'}>{aviso.texto}</p>
+    <p role={aviso.erro ? 'alert' : 'status'} className={`mensagem ${aviso.erro ? 'erro' : 'sucesso'}`}>{aviso.texto}</p>
   );
   return { executar, mensagem };
 }
@@ -34,7 +34,7 @@ export function useVinculos() {
   }, []);
   const atual = vinculos.find((v) => v.id === escolhido) ?? null;
   const seletor = (
-    <label>
+    <label className="seletor">
       Turma e disciplina
       <select value={escolhido ?? ''} onChange={(e) => setEscolhido(Number(e.target.value) || null)}>
         <option value="">Escolha…</option>
@@ -46,3 +46,11 @@ export function useVinculos() {
   );
   return { atual, seletor };
 }
+
+const TONS: Record<string, string> = {
+  aprovado: 'bom', aprovada: 'bom', aberto: 'bom', presente: 'bom', ativo: 'bom',
+  reprovado: 'ruim', recusada: 'ruim', falta: 'ruim',
+};
+
+/** Estado em destaque; o texto sempre acompanha a cor. */
+export const Selo = ({ texto }: { texto: string }) => <span className={`selo ${TONS[texto] ?? 'espera'}`}>{texto}</span>;

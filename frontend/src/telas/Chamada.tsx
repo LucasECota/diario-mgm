@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type Usuario } from '../api';
-import { useAcao, useVinculos, valores } from '../comum';
+import { Selo, useAcao, useVinculos, valores } from '../comum';
 
 interface Aula { id: number; data: string; numero: number }
 interface Linha { alunoId: number; nome: string; presente: boolean }
@@ -70,6 +70,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
     <>
       {seletor}
       {mensagem}
+      {!atual && <p className="vazio">Escolha a turma e a disciplina para começar.</p>}
       {atual && (!gestao || corrigindo) && (
         <form className="coluna" onSubmit={salvar}>
           {corrigindo ? (
@@ -85,11 +86,17 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
           )}
           <fieldset>
             <legend>Marque quem está presente</legend>
+            <div className="resumo">
+              <span aria-live="polite">{linhas.filter((l) => l.presente).length} de {linhas.length} presentes</span>
+              <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: true })))}>Todos presentes</button>
+              <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: false })))}>Todos ausentes</button>
+            </div>
             {linhas.map((l) => (
               <label key={l.alunoId} className="marca">
                 <input type="checkbox" checked={l.presente} onChange={(e) => setLinhas(
                   linhas.map((x) => (x.alunoId === l.alunoId ? { ...x, presente: e.target.checked } : x)))} />
                 {l.nome}
+                <Selo texto={l.presente ? 'presente' : 'falta'} />
               </label>
             ))}
           </fieldset>
@@ -100,10 +107,12 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
       {atual && (
         <>
           <h3>Chamadas salvas</h3>
-          <ul>
+          {aulas.length === 0 && <p className="vazio">Nenhuma chamada salva para essa turma e disciplina.</p>}
+          <ul className="lista">
             {aulas.map((a) => (
               <li key={a.id}>
-                {a.data} · aula {a.numero} {gestao && <button onClick={() => void abrir(a)}>Corrigir</button>}
+                <span>{a.data.split('-').reverse().join('/')} · aula {a.numero}</span>
+                {gestao && <button className="pequeno" onClick={() => void abrir(a)}>Corrigir</button>}
               </li>
             ))}
           </ul>

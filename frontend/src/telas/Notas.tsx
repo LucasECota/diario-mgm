@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type Usuario } from '../api';
-import { useAcao, useVinculos, valores } from '../comum';
+import { Selo, useAcao, useVinculos, valores } from '../comum';
 
 interface Bimestre { bimestre: number; nota: number; recuperacao: number | null; valida: number }
 interface Linha {
   alunoId: number; nome: string; bimestres: Bimestre[]; notaFinal: number | null; situacao: string;
   frequencia: { percentual: number | null; faltas: number };
 }
+
+const br = (n: number) => n.toLocaleString('pt-BR');
 
 const numero = (v: string) => (v === '' ? null : Number(v.replace(',', '.')));
 
@@ -30,6 +32,7 @@ export function Notas({ usuario }: { usuario: Usuario }) {
   return (
     <>
       {seletor}
+      {!atual && <p className="vazio">Escolha a turma e a disciplina para ver as notas.</p>}
       {atual && (
         <>
           <h3>Lançar ou alterar nota (0 a 25 por bimestre)</h3>
@@ -51,14 +54,14 @@ export function Notas({ usuario }: { usuario: Usuario }) {
             <label>Bimestre
               <select name="bimestre">{[1, 2, 3, 4].map((b) => <option key={b}>{b}</option>)}</select>
             </label>
-            <label>Nota<input name="nota" inputMode="decimal" required /></label>
-            <label>Recuperação (se houver)<input name="recuperacao" inputMode="decimal" /></label>
+            <label>Nota<input name="nota" inputMode="decimal" required pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" /><span className="dica">De 0 a 25. Ex.: 14,5</span></label>
+            <label>Recuperação<input name="recuperacao" inputMode="decimal" pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" /><span className="dica">Só se a nota for menor que 15</span></label>
             <label>Justificativa (período fechado)<input name="justificativa" /></label>
             <button type="submit">Salvar nota</button>
           </form>
           {mensagem}
 
-          <table>
+          <div className="tabela"><table className="notas">
             <thead>
               <tr><th>Aluno</th><th>1º</th><th>2º</th><th>3º</th><th>4º</th><th>Final</th><th>Frequência</th><th>Situação</th></tr>
             </thead>
@@ -68,15 +71,15 @@ export function Notas({ usuario }: { usuario: Usuario }) {
                   <td>{l.nome}</td>
                   {[1, 2, 3, 4].map((n) => {
                     const b = l.bimestres.find((x) => x.bimestre === n);
-                    return <td key={n}>{b ? b.valida : '—'}{b?.recuperacao != null && ' (rec.)'}</td>;
+                    return <td key={n}>{b ? br(b.valida) : '—'}{b?.recuperacao != null && ' (rec.)'}</td>;
                   })}
                   <td>{l.notaFinal ?? '—'}</td>
-                  <td>{l.frequencia.percentual === null ? '—' : `${l.frequencia.percentual}% (${l.frequencia.faltas} faltas)`}</td>
-                  <td>{l.situacao}</td>
+                  <td>{l.frequencia.percentual === null ? '—' : `${br(l.frequencia.percentual)}% (${l.frequencia.faltas} ${l.frequencia.faltas === 1 ? 'falta' : 'faltas'})`}</td>
+                  <td><Selo texto={l.situacao} /></td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           {usuario.papel === 'professor' && (
             <>

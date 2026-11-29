@@ -9,7 +9,7 @@ import { Periodos } from './telas/Periodos';
 function Entrada({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
   const { executar, mensagem } = useAcao();
   return (
-    <form className="coluna" onSubmit={(evento) => {
+    <form className="coluna entrada" onSubmit={(evento) => {
       const corpo = valores(evento);
       void executar(async () => {
         const r = await api<{ token: string; usuario: Usuario }>('POST', '/acesso/login', corpo);
@@ -41,7 +41,7 @@ export function App() {
   if (!usuario) {
     return (
       <main>
-        <h1>DiárioMGM</h1>
+        <h1 style={{ textAlign: 'center' }}>DiárioMGM</h1>
         <Entrada aoEntrar={(u) => { setAba(''); setUsuario(u); }} />
       </main>
     );
@@ -49,24 +49,29 @@ export function App() {
 
   const atual = aba || ABAS[usuario.papel][0];
   return (
-    <main>
-      <header>
-        <h1>DiárioMGM</h1>
-        <span>{usuario.nome}</span>
-        <button onClick={() => { definirToken(null); setUsuario(null); }}>Sair</button>
+    <>
+      <a className="pular" href="#conteudo">Pular para o conteúdo</a>
+      <header className="topo">
+        <div className="topo-conteudo">
+          <h1>DiárioMGM</h1>
+          <span className="quem">{usuario.nome}<small>{usuario.papel === 'gestao' ? 'Coordenação' : 'Professor'}</small></span>
+          <button onClick={() => { definirToken(null); setUsuario(null); }}>Sair</button>
+        </div>
       </header>
-      <nav>
-        {ABAS[usuario.papel].map((a) => (
-          <button key={a} aria-pressed={a === atual} onClick={() => setAba(a)}>{a}</button>
-        ))}
-      </nav>
-      <h2>{atual}</h2>
-      {atual === 'Cadastros' && <Cadastros />}
-      {atual === 'Matrículas e vínculos' && <Organizacao />}
-      {atual === 'Contas' && <Contas />}
-      {atual === 'Chamada' && <Chamada usuario={usuario} />}
-      {atual === 'Notas' && <Notas usuario={usuario} />}
-      {atual === 'Períodos' && <Periodos usuario={usuario} />}
-    </main>
+      <main id="conteudo">
+        <nav className="abas" aria-label="Seções">
+          {ABAS[usuario.papel].map((a) => (
+            <button key={a} aria-current={a === atual ? 'page' : undefined} onClick={() => setAba(a)}>{a}</button>
+          ))}
+        </nav>
+        <h2>{atual}</h2>
+        {atual === 'Cadastros' && <Cadastros />}
+        {atual === 'Matrículas e vínculos' && <Organizacao />}
+        {atual === 'Contas' && <Contas />}
+        {atual === 'Chamada' && <Chamada usuario={usuario} />}
+        {atual === 'Notas' && <Notas usuario={usuario} />}
+        {atual === 'Períodos' && <Periodos usuario={usuario} />}
+      </main>
+    </>
   );
 }
