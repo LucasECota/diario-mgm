@@ -3,19 +3,24 @@ import { api, type Registro, type Usuario, type Vinculo } from '../api';
 import { Selo, useAcao, valores } from '../comum';
 import { useFiltro } from '../filtro';
 
-interface Campo { nome: string; rotulo: string; tipo?: 'text' | 'number' | 'date'; opcoes?: [string, string][]; opcional?: boolean }
+interface Campo { nome: string; rotulo: string; tipo?: 'text' | 'number' | 'date' | 'password'; opcoes?: [string, string][]; opcional?: boolean }
 
 const ENTIDADES: Record<string, string> = {
   alunos: 'Alunos', professores: 'Professores', turmas: 'Turmas', disciplinas: 'Disciplinas', salas: 'Salas',
 };
 
-function campos(entidade: string, contas: Usuario[]): Campo[] {
+function campos(entidade: string, contas: Usuario[], editando: boolean): Campo[] {
   const nome: Campo = { nome: 'nome', rotulo: 'Nome' };
   switch (entidade) {
     case 'alunos':
       return [nome, { nome: 'dataNascimento', rotulo: 'Nascimento', tipo: 'date', opcional: true },
         { nome: 'responsavel', rotulo: 'Responsável', opcional: true }];
     case 'professores':
+      // No cadastro, a conta de acesso é criada junto; na edição, dá para trocar o vínculo.
+      if (!editando) {
+        return [nome, { nome: 'login', rotulo: 'Login de acesso' },
+          { nome: 'senha', rotulo: 'Senha (mínimo 6 caracteres)', tipo: 'password' }];
+      }
       return [nome, {
         nome: 'usuarioId', rotulo: 'Conta de acesso', opcional: true,
         opcoes: contas.filter((c) => c.papel === 'professor').map((c) => [String(c.id), c.login]),
@@ -79,7 +84,7 @@ export function Cadastros() {
       </nav>
 
       <form key={`${entidade}-${editando?.id ?? 'novo'}`} onSubmit={salvar}>
-        {campos(entidade, contas).map((c) => {
+        {campos(entidade, contas, editando !== null).map((c) => {
           const inicial = String(editando?.[c.nome] ?? '');
           return (
             <label key={c.nome}>
@@ -90,7 +95,11 @@ export function Cadastros() {
                   {c.opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
                 </select>
               ) : (
-                <input name={c.nome} type={c.tipo ?? 'text'} defaultValue={inicial} required={!c.opcional} />
+                <input
+                  name={c.nome} type={c.tipo ?? 'text'} defaultValue={inicial} required={!c.opcional}
+                  minLength={c.tipo === 'password' ? 6 : undefined}
+                  autoComplete={c.tipo === 'password' ? 'new-password' : 'off'}
+                />
               )}
             </label>
           );
@@ -221,7 +230,7 @@ export function Contas() {
       }}>
         <label>Nome<input name="nome" required /></label>
         <label>Login<input name="login" required autoComplete="off" /></label>
-        <label>Senha<input name="senha" type="password" required minLength={8} autoComplete="new-password" /><span className="dica">Mínimo de 8 caracteres</span></label>
+        <label>Senha<input name="senha" type="password" required minLength={6} autoComplete="new-password" /><span className="dica">Mínimo de 6 caracteres</span></label>
         <label>Perfil
           <select name="papel">
             <option value="professor">Professor</option>

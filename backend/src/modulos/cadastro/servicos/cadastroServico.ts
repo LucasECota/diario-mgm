@@ -2,11 +2,15 @@
 import { ErroConflito, ErroNaoEncontrado, ErroPermissao, ErroValidacao } from '../../../erros';
 import { inteiro, objeto } from '../../../validacao';
 import type { Usuario } from '../../acesso/dominio/usuario';
+import type { AcessoServico } from '../../acesso/servicos/acessoServico';
 import { ENTIDADES, type Entidade } from '../dominio/entidades';
 import type { CadastroRepositorio, Registro } from '../repositorio/cadastroRepositorio';
 
 export class CadastroServico {
-  constructor(private readonly repositorio: CadastroRepositorio) {}
+  constructor(
+    private readonly repositorio: CadastroRepositorio,
+    private readonly acesso: AcessoServico,
+  ) {}
 
   listar(entidade: Entidade) {
     return this.repositorio.listar(entidade);
@@ -25,7 +29,18 @@ export class CadastroServico {
   }
 
   async criar(entidade: Entidade, entrada: unknown) {
-    return this.repositorio.inserir(entidade, ENTIDADES[entidade](entrada));
+    const dados = ENTIDADES[entidade](entrada);
+    if (entidade === 'professores' && !dados.usuario_id) {
+      return this.repositorio.inserir(entidade, { ...dados, usuario_id: await this.criarContaDoProfessor(entrada, dados.nome as string) });
+    }
+    return this.repositorio.inserir(entidade, dados);
+  }
+
+  /** Todo professor novo precisa de acesso: a conta é criada junto com o cadastro. */
+  private async criarContaDoProfessor(entrada: unknown, nome: string): Promise<number> {
+    const { login, senha } = objeto(entrada);
+    if (!login || !senha) throw new ErroValidacao('Informe o login e a senha de acesso do professor.');
+    return (await this.acesso.criarConta({ login, senha, nome, papel: 'professor' })).id;
   }
 
   async editar(entidade: Entidade, id: number, entrada: unknown) {

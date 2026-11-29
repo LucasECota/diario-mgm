@@ -55,7 +55,7 @@ export function criarApp(db: Knex, acesso: AcessoServico = criarAcesso(db)): exp
   });
 
   const login = exigirLogin(acesso);
-  const cadastro = new CadastroServico(new CadastroRepositorio(db));
+  const cadastro = new CadastroServico(new CadastroRepositorio(db), acesso);
   const historico = new HistoricoServico(new HistoricoRepositorio(db), cadastro);
   const frequencia = new FrequenciaServico(new FrequenciaRepositorio(db), cadastro, historico);
   const avaliacao = new AvaliacaoServico(new NotaRepositorio(db), cadastro, frequencia, historico);

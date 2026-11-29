@@ -19,7 +19,7 @@ export interface NovaConta {
   papel: Papel;
 }
 
-export const TAMANHO_MINIMO_SENHA = 8;
+export const TAMANHO_MINIMO_SENHA = 6;
 
 export function validarSenha(valor: unknown): string {
   if (typeof valor !== 'string' || valor.length < TAMANHO_MINIMO_SENHA || valor.length > 200) {
