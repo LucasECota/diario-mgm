@@ -8,6 +8,9 @@ const ENTIDADES: Record<string, string> = {
   alunos: 'Alunos', professores: 'Professores', turmas: 'Turmas', disciplinas: 'Disciplinas', salas: 'Salas',
 };
 
+/** Compara nomes sem diferenciar acentos nem maiúsculas. */
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+
 function campos(entidade: string, contas: Usuario[]): Campo[] {
   const nome: Campo = { nome: 'nome', rotulo: 'Nome' };
   switch (entidade) {
@@ -41,7 +44,10 @@ export function Cadastros() {
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [editando, setEditando] = useState<Registro | null>(null);
   const [contas, setContas] = useState<Usuario[]>([]);
+  const [busca, setBusca] = useState('');
   const { executar, mensagem } = useAcao();
+  const termo = normalizar(busca);
+  const filtrados = registros.filter((r) => normalizar(r.nome).includes(termo));
 
   const carregar = useCallback(() => executar(async () => {
     setRegistros(await api<Registro[]>('GET', `/${entidade}`));
@@ -51,6 +57,7 @@ export function Cadastros() {
   useEffect(() => {
     setRegistros([]);
     setEditando(null);
+    setBusca('');
     void carregar();
   }, [carregar]);
 
@@ -97,10 +104,19 @@ export function Cadastros() {
       </form>
       {mensagem}
 
-      {registros.length > 0 && <div className="tabela"><table>
+      {registros.length > 0 && (
+        <div className="filtro">
+          <label>
+            Buscar por nome
+            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Digite parte do nome" autoComplete="off" />
+          </label>
+          <span aria-live="polite">Mostrando {filtrados.length} de {registros.length}</span>
+        </div>
+      )}
+      {filtrados.length > 0 && <div className="tabela rolavel" tabIndex={0} role="region" aria-label={`Lista de ${ENTIDADES[entidade].toLowerCase()}`}><table>
         <thead><tr><th>Nome</th><th>Situação</th><th className="acoes">Ações</th></tr></thead>
         <tbody>
-          {registros.map((r) => (
+          {filtrados.map((r) => (
             <tr key={r.id} className={r.ativo ? '' : 'inativo'}>
               <td>{r.nome}{entidade === 'turmas' && ` (${String(r.ano)})`}</td>
               <td><Selo texto={r.ativo ? 'ativo' : 'inativo'} /></td>
@@ -118,6 +134,7 @@ export function Cadastros() {
           ))}
         </tbody>
       </table></div>}
+      {registros.length > 0 && filtrados.length === 0 && <p className="vazio">Nenhum nome encontrado para “{busca}”.</p>}
       {registros.length === 0 && <p className="vazio">Nenhum registro ainda. Use o formulário acima para cadastrar.</p>}
     </>
   );

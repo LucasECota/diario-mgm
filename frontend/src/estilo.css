@@ -129,6 +129,13 @@ th, td { text-align: left; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(
 th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texto-suave); background: var(--fundo); }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: var(--primaria-clara); }
+/* Listas longas rolam dentro da própria área, com o cabeçalho sempre visível */
+.rolavel { max-height: min(28rem, 60vh); overflow: auto; scrollbar-gutter: stable; }
+.rolavel thead th { position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 var(--borda); }
+.filtro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1.5rem; }
+.filtro label { flex: 1 1 16rem; max-width: 26rem; }
+.filtro span { color: var(--texto-suave); font-size: 0.9rem; }
+.filtro + .tabela, .filtro + .vazio { margin-top: 0.75rem; }
 .notas td:not(:first-child), .notas th:not(:first-child) { text-align: center; }
 .acoes { text-align: right; white-space: nowrap; }
 .acoes button + button { margin-left: 0.5rem; }
