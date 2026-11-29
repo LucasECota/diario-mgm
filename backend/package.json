@@ -10,6 +10,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest --runInBand",
+    "test:cobertura": "jest --runInBand --coverage",
     "migrar": "node dist/migrar.js",
     "start": "node dist/servidor.js"
   },

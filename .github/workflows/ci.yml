@@ -51,5 +51,12 @@ jobs:
       - name: Compilar front-end
         run: npm --prefix frontend run build
 
-      - name: Testes
-        run: npm --prefix backend test
+      - name: Testes com cobertura
+        run: npm --prefix backend run test:cobertura
+
+      - name: Publicar relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: backend/coverage
