@@ -179,3 +179,11 @@ fieldset .filtro { margin: 0 0.5rem 0.5rem; }
 /* Notas abaixo da média */
 .abaixo { color: var(--perigo); font-weight: 700; text-decoration: underline dotted; text-underline-offset: 3px; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Tabelas de notas usam quase toda a largura e a altura da janela */
+.tabela.rolavel:has(table.notas) {
+  width: min(96vw, 100rem);
+  margin-inline: calc(50% - min(48vw, 50rem));
+  max-height: max(26rem, 80vh);
+}
+.ano th, .ano td { padding: 0.6rem 0.5rem; }
