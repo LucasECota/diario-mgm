@@ -1,0 +1,230 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { api, type Registro, type Usuario, type Vinculo } from '../api';
+import { useAcao, valores } from '../comum';
+
+interface Campo { nome: string; rotulo: string; tipo?: 'text' | 'number' | 'date'; opcoes?: [string, string][]; opcional?: boolean }
+
+const ENTIDADES: Record<string, string> = {
+  alunos: 'Alunos', professores: 'Professores', turmas: 'Turmas', disciplinas: 'Disciplinas', salas: 'Salas',
+};
+
+function campos(entidade: string, contas: Usuario[]): Campo[] {
+  const nome: Campo = { nome: 'nome', rotulo: 'Nome' };
+  switch (entidade) {
+    case 'alunos':
+      return [nome, { nome: 'dataNascimento', rotulo: 'Nascimento', tipo: 'date', opcional: true },
+        { nome: 'responsavel', rotulo: 'Responsável', opcional: true }];
+    case 'professores':
+      return [nome, {
+        nome: 'usuarioId', rotulo: 'Conta de acesso', opcional: true,
+        opcoes: contas.filter((c) => c.papel === 'professor').map((c) => [String(c.id), c.login]),
+      }];
+    case 'turmas':
+      return [nome, { nome: 'ano', rotulo: 'Ano letivo', tipo: 'number' },
+        { nome: 'turno', rotulo: 'Turno', opcoes: [['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']] }];
+    case 'salas':
+      return [nome, { nome: 'capacidade', rotulo: 'Capacidade', tipo: 'number' }];
+    default:
+      return [nome];
+  }
+}
+
+/** Converte o formulário no JSON da API (números como número; vazios omitidos). */
+function corpoDe(dados: Record<string, string>) {
+  return Object.fromEntries(Object.entries(dados)
+    .filter(([, v]) => v !== '')
+    .map(([k, v]) => [k, ['ano', 'capacidade', 'usuarioId'].includes(k) ? Number(v) : v]));
+}
+
+export function Cadastros() {
+  const [entidade, setEntidade] = useState('alunos');
+  const [registros, setRegistros] = useState<Registro[]>([]);
+  const [editando, setEditando] = useState<Registro | null>(null);
+  const [contas, setContas] = useState<Usuario[]>([]);
+  const { executar, mensagem } = useAcao();
+
+  const carregar = useCallback(() => executar(async () => {
+    setRegistros(await api<Registro[]>('GET', `/${entidade}`));
+    setContas(await api<Usuario[]>('GET', '/acesso/usuarios'));
+  }), [entidade, executar]);
+
+  useEffect(() => {
+    setRegistros([]);
+    setEditando(null);
+    void carregar();
+  }, [carregar]);
+
+  async function salvar(evento: FormEvent<HTMLFormElement>) {
+    const formulario = evento.currentTarget;
+    const corpo = corpoDe(valores(evento));
+    const ok = await executar(() => editando
+      ? api('PUT', `/${entidade}/${editando.id}`, corpo)
+      : api('POST', `/${entidade}`, corpo));
+    if (ok) {
+      formulario.reset();
+      setEditando(null);
+      await carregar();
+    }
+  }
+
+  return (
+    <>
+      <nav className="sub">
+        {Object.entries(ENTIDADES).map(([chave, rotulo]) => (
+          <button key={chave} aria-pressed={chave === entidade} onClick={() => setEntidade(chave)}>{rotulo}</button>
+        ))}
+      </nav>
+
+      <form key={`${entidade}-${editando?.id ?? 'novo'}`} onSubmit={salvar}>
+        {campos(entidade, contas).map((c) => {
+          const inicial = String(editando?.[c.nome] ?? '');
+          return (
+            <label key={c.nome}>
+              {c.rotulo}
+              {c.opcoes ? (
+                <select name={c.nome} defaultValue={inicial} required={!c.opcional}>
+                  <option value="">—</option>
+                  {c.opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                </select>
+              ) : (
+                <input name={c.nome} type={c.tipo ?? 'text'} defaultValue={inicial} required={!c.opcional} />
+              )}
+            </label>
+          );
+        })}
+        <button type="submit">{editando ? 'Salvar alterações' : 'Cadastrar'}</button>
+        {editando && <button type="button" onClick={() => setEditando(null)}>Cancelar</button>}
+      </form>
+      {mensagem}
+
+      <table>
+        <tbody>
+          {registros.map((r) => (
+            <tr key={r.id} className={r.ativo ? '' : 'inativo'}>
+              <td>{r.nome}{entidade === 'turmas' && ` (${String(r.ano)})`}{!r.ativo && ' (inativo)'}</td>
+              <td>
+                <button onClick={() => setEditando(r)}>Editar</button>
+                <button onClick={async () => {
+                  if (await executar(() => api('PATCH', `/${entidade}/${r.id}`, { ativo: !r.ativo }))) await carregar();
+                }}>{r.ativo ? 'Inativar' : 'Reativar'}</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {registros.length === 0 && <p>Nenhum registro.</p>}
+    </>
+  );
+}
+
+export function Organizacao() {
+  const [listas, setListas] = useState<Record<string, Registro[]>>({});
+  const [vinculos, setVinculos] = useState<Vinculo[]>([]);
+  const { executar, mensagem } = useAcao();
+
+  const carregar = useCallback(() => executar(async () => {
+    const nomes = ['alunos', 'professores', 'turmas', 'disciplinas'];
+    const respostas = await Promise.all(nomes.map((n) => api<Registro[]>('GET', `/${n}`)));
+    setListas(Object.fromEntries(nomes.map((n, i) => [n, respostas[i].filter((r) => r.ativo)])));
+    setVinculos(await api<Vinculo[]>('GET', '/vinculos'));
+  }), [executar]);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  const escolha = (nome: string, rotulo: string, lista: string) => (
+    <label>
+      {rotulo}
+      <select name={nome} required>
+        <option value="">Escolha…</option>
+        {(listas[lista] ?? []).map((r) => (
+          <option key={r.id} value={r.id}>{r.nome}{lista === 'turmas' && ` (${String(r.ano)})`}</option>
+        ))}
+      </select>
+    </label>
+  );
+
+  const enviar = (caminho: string, sucesso: string) => async (evento: FormEvent<HTMLFormElement>) => {
+    const corpo = Object.fromEntries(Object.entries(valores(evento)).map(([k, v]) => [k, Number(v)]));
+    if (await executar(() => api('POST', caminho, corpo), sucesso)) {
+      setVinculos(await api<Vinculo[]>('GET', '/vinculos'));
+    }
+  };
+
+  return (
+    <>
+      {mensagem}
+      <h3>Matricular aluno</h3>
+      <form onSubmit={enviar('/matriculas', 'Matrícula registrada.')}>
+        {escolha('alunoId', 'Aluno', 'alunos')}
+        {escolha('turmaId', 'Turma', 'turmas')}
+        <button type="submit">Matricular</button>
+      </form>
+
+      <h3>Professor de cada turma e disciplina</h3>
+      <form onSubmit={enviar('/vinculos', 'Vínculo criado.')}>
+        {escolha('turmaId', 'Turma', 'turmas')}
+        {escolha('disciplinaId', 'Disciplina', 'disciplinas')}
+        {escolha('professorId', 'Professor', 'professores')}
+        <button type="submit">Vincular</button>
+      </form>
+      <ul>
+        {vinculos.map((v) => (
+          <li key={v.id}>
+            {v.turma} ({v.ano}) · {v.disciplina} · {v.professor}{' '}
+            <button onClick={async () => {
+              if (await executar(() => api('PATCH', `/vinculos/${v.id}/inativar`))) await carregar();
+            }}>Remover</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function Contas() {
+  const [contas, setContas] = useState<(Usuario & { ativo: boolean })[]>([]);
+  const { executar, mensagem } = useAcao();
+  const carregar = useCallback(
+    () => executar(async () => setContas(await api('GET', '/acesso/usuarios'))), [executar]);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  return (
+    <>
+      <form onSubmit={async (evento) => {
+        const formulario = evento.currentTarget;
+        const corpo = valores(evento);
+        if (await executar(() => api('POST', '/acesso/usuarios', corpo))) {
+          formulario.reset();
+          await carregar();
+        }
+      }}>
+        <label>Nome<input name="nome" required /></label>
+        <label>Login<input name="login" required autoComplete="off" /></label>
+        <label>Senha<input name="senha" type="password" required minLength={8} autoComplete="new-password" /></label>
+        <label>Perfil
+          <select name="papel">
+            <option value="professor">Professor</option>
+            <option value="gestao">Coordenação (gestão)</option>
+          </select>
+        </label>
+        <button type="submit">Criar conta</button>
+      </form>
+      {mensagem}
+      <ul>
+        {contas.map((c) => (
+          <li key={c.id}>
+            {c.nome} · {c.login} · {c.papel}{!c.ativo && ' (inativa)'}{' '}
+            <button onClick={async () => {
+              if (await executar(() => api('PATCH', `/acesso/usuarios/${c.id}`, { ativo: !c.ativo }))) await carregar();
+            }}>{c.ativo ? 'Inativar' : 'Reativar'}</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
