@@ -2,7 +2,15 @@
 
 Sistema escolar da Escola Municipal Murillo Garcia Moreira: chamada, frequência, notas, boletim em PDF, alocação de salas e horários e histórico completo do aluno. Projeto da disciplina CSI410 – Engenharia de Software II (UFOP), de Lucas Emanuel Cota Carneiro.
 
-**Situação (Etapa 2):** esqueleto executável. O único fluxo implementado é a base da história H01: cadastrar e listar um aluno, da tela React até o PostgreSQL. As decisões estão em [`docs/adr`](docs/adr).
+**Situação (incremento 1):** cadastros com matrícula e vínculo de professor (H01), chamada por aula com correção pela gestão (H02) e lançamento de notas com recuperação, fechamento de período e liberação (H04), com login por perfil. As decisões estão em [`docs/adr`](docs/adr).
+
+### Regras implementadas
+
+- Quatro bimestres de 25 pontos; só a nota final é arredondada (0,5 ou mais sobe).
+- Abaixo de 15 no bimestre há recuperação: com 15 ou mais nela, o bimestre fica 15; com menos, vale a maior entre as duas notas.
+- Aprovação com nota final 60 e frequência de 75% dos dias com chamada (ano de 200 dias letivos).
+- Uma chamada por aula; presença em qualquer chamada do dia conta como o dia todo.
+- Em período fechado, toda alteração de nota exige justificativa; o professor também precisa de liberação da coordenação (vale 48 h).
 
 > **Dados fictícios:** o sistema lida com menores de idade. Nunca use nomes ou dados reais de alunos em testes, exemplos, seeds ou commits.
 
@@ -16,7 +24,8 @@ docker compose up --build
 ```
 
 - Interface: <http://localhost:8080>
-- API: <http://localhost:3000> (`GET /saude`, `GET /alunos`, `POST /alunos` com `{"nome": "..."}`)
+- API: <http://localhost:3000> (`GET /saude`; as demais rotas exigem login em `POST /acesso/login`)
+- Primeiro acesso: `GESTAO_LOGIN` e `GESTAO_SENHA` do `.env` (padrão em `.env.example`; troque fora do desenvolvimento). A coordenação cria as contas dos professores.
 - PostgreSQL: `localhost:5433` (usuário e senha em `.env.example`)
 
 As migrations rodam sozinhas na subida da API.
@@ -33,6 +42,8 @@ set -a && . ../.env.example && set +a   # carrega DATABASE_URL e APP_DATABASE_UR
 npm test
 ```
 
+`npm run test:cobertura` gera o relatório de cobertura em `backend/coverage`.
+
 Também: `npm run build` (compila o TypeScript) em `backend` e em `frontend`. Na raiz, `npm test` e `npm run build` repetem esses comandos. O pipeline (`.github/workflows/ci.yml`, job `testes`) faz o mesmo a cada pull request e a cada push na `main`.
 
 Os testes cobrem: a regra de domínio do aluno (unidade), o cadastro e a listagem pela API com PostgreSQL real (Supertest), a auditoria somente de inserção (ADR-003) e as regras de dependência da arquitetura (domínio sem express, knex, pg ou pdfmake; módulos só importam os permitidos).
@@ -43,8 +54,12 @@ Os testes cobrem: a regra de domínio do aluno (unidade), o cadastro e a listage
 backend/
   src/
     modulos/            # um módulo por pasta, cada um com rotas, servicos, dominio e repositorio
-      cadastro/         # implementado: alunos (H01, base)
-      frequencia/  avaliacao/  alocacao/  historico-auditoria/  acesso/   # vazios por enquanto
+      cadastro/         # alunos, professores, turmas, disciplinas, salas, matrículas e vínculos (H01)
+      frequencia/       # chamada e cálculo da frequência (H02)
+      avaliacao/        # notas, recuperação e situação (H04)
+      historico-auditoria/  # auditoria, períodos fechados e liberações
+      acesso/           # login e perfis
+      alocacao/         # vazio por enquanto
       documentos/       # interface GeradorPdf (dominio) e adaptador do pdfmake (servicos), ainda vazio
     migrations/         # migrations do Knex (alunos; auditoria e usuário de banco sem UPDATE/DELETE)
     app.ts  servidor.ts  migrar.ts  config.ts
