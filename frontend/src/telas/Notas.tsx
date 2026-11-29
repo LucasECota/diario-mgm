@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Usuario } from '../api';
-import { Nota, Selo, useAcao, useVinculos, valores } from '../comum';
+import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia, useVinculos, valores } from '../comum';
 import { useFiltro } from '../filtro';
 import { AnoTodo } from './AnoTodo';
 
 interface Bimestre { bimestre: number; nota: number; recuperacao: number | null; valida: number }
 interface Linha {
   alunoId: number; nome: string; bimestres: Bimestre[]; notaFinal: number | null; situacao: string;
-  frequencia: { percentual: number | null; faltas: number };
+  frequencia: ResumoFrequencia;
 }
-
-const br = (n: number) => n.toLocaleString('pt-BR');
 
 const numero = (v: string) => (v === '' ? null : Number(v.replace(',', '.')));
 
@@ -84,7 +82,6 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
           </form>
           {mensagem}
 
-          <p className="dica">Notas em <span className="abaixo">vermelho</span> estão abaixo da média: 15 no bimestre e 60 no ano.</p>
           {filtro.campo}
           {filtro.nadaEncontrado}
           <div className="tabela rolavel" tabIndex={0} role="region" aria-label="Quadro de notas"><table className="notas">
@@ -100,7 +97,7 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
                     return <td key={n}>{b ? <Nota valor={b.valida} minimo={15} /> : '—'}</td>;
                   })}
                   <td>{l.notaFinal === null ? '—' : <Nota valor={l.notaFinal} minimo={60} />}</td>
-                  <td>{l.frequencia.percentual === null ? '—' : `${br(l.frequencia.percentual)}% (${l.frequencia.faltas} ${l.frequencia.faltas === 1 ? 'falta' : 'faltas'})`}</td>
+                  <td><Frequencia valor={l.frequencia} /></td>
                   <td><Selo texto={l.situacao} /></td>
                 </tr>
               ))}

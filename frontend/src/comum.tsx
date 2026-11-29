@@ -61,3 +61,13 @@ export function Nota({ valor, minimo }: { valor: number; minimo: number }) {
   if (valor >= minimo) return <>{texto}</>;
   return <span className="abaixo" title="Abaixo da média">{texto}<span className="so-leitor"> (abaixo da média)</span></span>;
 }
+
+export interface ResumoFrequencia { percentual: number | null; faltas: number; atingeMinimo: boolean | null }
+
+/** Frequência do aluno no ano; em vermelho quando está abaixo do mínimo exigido. */
+export function Frequencia({ valor }: { valor: ResumoFrequencia }) {
+  if (valor.percentual === null) return <>—</>;
+  const texto = `${valor.percentual.toLocaleString('pt-BR')}% (${valor.faltas} ${valor.faltas === 1 ? 'falta' : 'faltas'})`;
+  if (valor.atingeMinimo !== false) return <>{texto}</>;
+  return <span className="abaixo" title="Abaixo da frequência mínima">{texto}<span className="so-leitor"> (abaixo da frequência mínima)</span></span>;
+}

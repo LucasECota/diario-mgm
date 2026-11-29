@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api, type Vinculo } from '../api';
-import { Nota, Selo, useAcao } from '../comum';
+import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia } from '../comum';
 import { useFiltro } from '../filtro';
 
-interface Resultado { alunoId: number; nome: string; notaFinal: number | null; situacao: string; bimestres: { valida: number }[] }
-interface Linha { alunoId: number; nome: string; porDisciplina: Record<number, Resultado> }
+interface Resultado { alunoId: number; nome: string; frequencia: ResumoFrequencia; notaFinal: number | null; situacao: string; bimestres: { valida: number }[] }
+interface Linha { alunoId: number; nome: string; frequencia: ResumoFrequencia; porDisciplina: Record<number, Resultado> }
 
 /** Visão do ano: a turma inteira em todas as disciplinas a que o usuário tem acesso. */
 export function AnoTodo() {
@@ -34,7 +34,7 @@ export function AnoTodo() {
       if (!valido) return;
       const porAluno = new Map<number, Linha>();
       quadros.forEach((quadro, i) => quadro.forEach((r) => {
-        const linha = porAluno.get(r.alunoId) ?? { alunoId: r.alunoId, nome: r.nome, porDisciplina: {} };
+        const linha = porAluno.get(r.alunoId) ?? { alunoId: r.alunoId, nome: r.nome, frequencia: r.frequencia, porDisciplina: {} };
         linha.porDisciplina[escolhidas[i].disciplinaId] = r;
         porAluno.set(r.alunoId, linha);
       }));
@@ -57,16 +57,12 @@ export function AnoTodo() {
       {carregando && <p role="status">Carregando…</p>}
       {linhas.length > 0 && (
         <>
-          <p className="dica">
-            Cada célula mostra a nota final do ano e a situação. Sem os quatro bimestres, mostra a soma parcial.
-            Notas em <span className="abaixo">vermelho</span> estão abaixo da média (60% do que já foi distribuído).
-          </p>
           {filtro.campo}
           {filtro.nadaEncontrado}
           <div className="tabela rolavel" tabIndex={0} role="region" aria-label="Notas do ano">
             <table className="notas ano">
               <thead>
-                <tr><th>Aluno</th>{disciplinas.map((d) => <th key={d.disciplinaId}>{d.disciplina}</th>)}</tr>
+                <tr><th>Aluno</th>{disciplinas.map((d) => <th key={d.disciplinaId}>{d.disciplina}</th>)}<th>Frequência no ano</th></tr>
               </thead>
               <tbody>
                 {filtro.filtrados.map((l) => (
@@ -84,6 +80,7 @@ export function AnoTodo() {
                         </td>
                       );
                     })}
+                    <td><Frequencia valor={l.frequencia} /></td>
                   </tr>
                 ))}
               </tbody>
