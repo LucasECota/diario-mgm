@@ -88,13 +88,15 @@ button.pequeno { min-height: 2.25rem; padding: 0.25rem 0.8rem; font-size: 0.9rem
   background: #fff; color: var(--azul-900); font-weight: 700;
 }
 .usuario {
-  margin-top: auto; display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: center;
+  margin-top: auto; display: flex; flex-direction: column; gap: 0.6rem;
   padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 16%);
 }
 .avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--azul-100); color: var(--azul-900); font-weight: 700; }
 .quem { line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
 .quem small { display: block; opacity: 0.8; }
-.usuario .sair { grid-column: 1 / -1; background: transparent; color: #fff; border-color: rgb(255 255 255 / 40%); }
+.usuario .ver-perfil { justify-content: flex-start; text-align: left; padding: 0.35rem; background: transparent; border-color: transparent; color: #fff; font-weight: 500; }
+.usuario .ver-perfil:hover:not(:disabled) { background: rgb(255 255 255 / 12%); border-color: transparent; }
+.usuario .sair { background: transparent; color: #fff; border-color: rgb(255 255 255 / 40%); }
 .usuario .sair:hover:not(:disabled) { background: rgb(255 255 255 / 12%); border-color: #fff; }
 
 main { width: 100%; max-width: 92rem; margin: 0 auto; padding: 2rem 2rem 4rem; }
@@ -224,8 +226,7 @@ fieldset .filtro { margin: 0 0.5rem 0.5rem; }
   .lateral { position: static; height: auto; gap: 0.75rem; padding: 0.85rem; }
   .lateral nav { flex-direction: row; flex-wrap: wrap; }
   .lateral nav button { white-space: nowrap; flex: none; }
-  .usuario { margin-top: 0; grid-template-columns: auto 1fr auto; }
-  .usuario .sair { grid-column: auto; }
+  .usuario { margin-top: 0; flex-direction: row; justify-content: space-between; align-items: center; }
   main { padding: 1.25rem 1rem 3rem; }
   .acesso { grid-template-columns: 1fr; }
   .acesso-marca { padding: 1.5rem; }
@@ -243,3 +244,11 @@ fieldset .filtro { margin: 0 0.5rem 0.5rem; }
 
 .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.75rem; }
 @media (max-width: 36rem) { .botoes { margin-top: 0; } }
+
+/* ---------- Meu perfil ---------- */
+.perfil { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+.avatar.grande { width: 5rem; height: 5rem; font-size: 2rem; }
+.perfil dl { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin: 0; }
+.perfil dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-suave); }
+.perfil dd { margin: 0.15rem 0 0; font-weight: 700; }
+details summary { cursor: pointer; font-weight: 700; color: var(--azul-900); }

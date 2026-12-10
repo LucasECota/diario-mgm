@@ -5,6 +5,7 @@ import { Icone, type NomeIcone } from './icones';
 import { Cadastros, Contas, Organizacao } from './telas/Cadastros';
 import { Chamada } from './telas/Chamada';
 import { Notas } from './telas/Notas';
+import { Perfil } from './telas/Perfil';
 import { Periodos } from './telas/Periodos';
 
 function Entrada({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
@@ -55,6 +56,7 @@ const SECOES: Secao[] = [
   { nome: 'Chamada', icone: 'chamada', descricao: 'Registre a presença de cada aula e consulte chamadas anteriores.' },
   { nome: 'Notas', icone: 'notas', descricao: 'Lance notas e acompanhe a situação dos alunos.' },
   { nome: 'Períodos', icone: 'periodos', descricao: 'Bimestres abertos, fechados e pedidos de liberação.' },
+  { nome: 'Meu perfil', icone: 'perfil', descricao: 'Seus dados de acesso e o que você pode fazer no sistema.' },
 ];
 
 export function App() {
@@ -87,8 +89,10 @@ export function App() {
           ))}
         </nav>
         <div className="usuario">
-          <span className="avatar" aria-hidden="true">{usuario.nome.charAt(0).toUpperCase()}</span>
-          <span className="quem">{usuario.nome}<small>{gestao ? 'Coordenação' : 'Professor'}</small></span>
+          <button className="ver-perfil" onClick={() => setAba('Meu perfil')} title="Ver meu perfil">
+            <span className="avatar" aria-hidden="true">{usuario.nome.charAt(0).toUpperCase()}</span>
+            <span className="quem">{usuario.nome}<small>{gestao ? 'Coordenação' : 'Professor'}</small></span>
+          </button>
           <button className="sair" onClick={() => { definirToken(null); setUsuario(null); }}><Icone nome="sair" />Sair</button>
         </div>
       </header>
@@ -103,6 +107,7 @@ export function App() {
         {atual.nome === 'Chamada' && <Chamada usuario={usuario} />}
         {atual.nome === 'Notas' && <Notas usuario={usuario} />}
         {atual.nome === 'Períodos' && <Periodos usuario={usuario} />}
+        {atual.nome === 'Meu perfil' && <Perfil usuario={usuario} />}
       </main>
     </div>
   );
