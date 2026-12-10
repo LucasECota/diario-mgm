@@ -134,8 +134,16 @@ export class CadastroRepositorio {
       .first('id', 'professor_id as professorId');
   }
 
-  async inserirVinculo(turmaId: number, disciplinaId: number, professorId: number): Promise<number> {
-    const [{ id }] = await this.db('vinculos')
+  /** Inativa o vínculo anterior e cria o novo na mesma transação: ou os dois acontecem, ou nenhum. */
+  async transferirVinculo(anteriorId: number, turmaId: number, disciplinaId: number, professorId: number): Promise<number> {
+    return this.db.transaction(async (trx) => {
+      await trx('vinculos').where({ id: anteriorId }).update({ ativo: false });
+      return this.inserirVinculo(turmaId, disciplinaId, professorId, trx);
+    });
+  }
+
+  async inserirVinculo(turmaId: number, disciplinaId: number, professorId: number, db: Knex = this.db): Promise<number> {
+    const [{ id }] = await db('vinculos')
       .insert({ turma_id: turmaId, disciplina_id: disciplinaId, professor_id: professorId })
       .returning('id');
     return id;

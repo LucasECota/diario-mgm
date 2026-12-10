@@ -4,11 +4,14 @@ import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia } from '../comum
 import { useFiltro } from '../filtro';
 import { FiltroSituacao, OpcoesDeTurma, turmasDe, useOrdenacao } from '../listas';
 
-interface Resultado { alunoId: number; nome: string; frequencia: ResumoFrequencia; notaFinal: number | null; situacao: string; bimestres: { valida: number }[] }
-interface Linha { alunoId: number; nome: string; frequencia: ResumoFrequencia; porDisciplina: Record<number, Resultado> }
+interface Resultado { notaFinal: number | null; bimestres: { valida: number }[] }
+interface Linha {
+  alunoId: number; nome: string; frequencia: ResumoFrequencia; situacaoNoAno: string;
+  porDisciplina: Record<number, Resultado>;
+}
 
 const SITUACOES: [string, string][] = [
-  ['aprovado', 'Aprovados em todas'], ['reprovado', 'Reprovados em alguma'], ['em andamento', 'Em andamento'],
+  ['aprovado', 'Aprovados em todas'], ['reprovado', 'Reprovados'], ['em andamento', 'Em andamento'],
 ];
 
 /** Soma dos bimestres já lançados. */
@@ -24,15 +27,8 @@ export function AnoTodo() {
   const [situacao, setSituacao] = useState('');
   const disciplinas = vinculos.filter((v) => v.turmaId === turmaId);
 
-  /** Resumo das disciplinas exibidas: uma reprovação basta; aprovado só quando passou em todas. */
-  const situacaoNoAno = (l: Linha) => {
-    const situacoes = disciplinas.map((d) => l.porDisciplina[d.disciplinaId]?.situacao);
-    if (situacoes.includes('reprovado')) return 'reprovado';
-    return situacoes.every((s) => s === 'aprovado') ? 'aprovado' : 'em andamento';
-  };
-
   const filtro = useFiltro(linhas, (l) => l.nome, 'Buscar aluno', {
-    restringir: (l) => !situacao || situacaoNoAno(l) === situacao,
+    restringir: (l) => !situacao || l.situacaoNoAno === situacao,
     extra: <FiltroSituacao valor={situacao} opcoes={SITUACOES} aoEscolher={setSituacao} />,
   });
   const { ordenar, cabecalho } = useOrdenacao<Linha>({
@@ -43,7 +39,7 @@ export function AnoTodo() {
       return r?.bimestres.length ? (r.notaFinal ?? parcialDe(r)) : null;
     }])),
     frequencia: (l) => l.frequencia.percentual,
-    situacao: situacaoNoAno,
+    situacao: (l) => l.situacaoNoAno,
   }, 'nome');
 
   useEffect(() => {
@@ -57,20 +53,11 @@ export function AnoTodo() {
     if (turmaId === null) return;
     setCarregando(true);
     void executar(async () => {
-      const escolhidas = vinculos.filter((v) => v.turmaId === turmaId);
-      const quadros = await Promise.all(escolhidas.map((v) =>
-        api<Resultado[]>('GET', `/notas?turmaId=${turmaId}&disciplinaId=${v.disciplinaId}`)));
-      if (!valido) return;
-      const porAluno = new Map<number, Linha>();
-      quadros.forEach((quadro, i) => quadro.forEach((r) => {
-        const linha = porAluno.get(r.alunoId) ?? { alunoId: r.alunoId, nome: r.nome, frequencia: r.frequencia, porDisciplina: {} };
-        linha.porDisciplina[escolhidas[i].disciplinaId] = r;
-        porAluno.set(r.alunoId, linha);
-      }));
-      setLinhas([...porAluno.values()]);
+      const quadro = await api<Linha[]>('GET', `/notas/ano?turmaId=${turmaId}`);
+      if (valido) setLinhas(quadro);
     }).finally(() => { if (valido) setCarregando(false); });
     return () => { valido = false; };
-  }, [turmaId, vinculos, executar]);
+  }, [turmaId, executar]);
 
   return (
     <>
@@ -108,13 +95,13 @@ export function AnoTodo() {
                       return (
                         <td key={d.disciplinaId}>
                           {r.notaFinal !== null
-                            ? <><strong><Nota valor={r.notaFinal} minimo={60} /></strong><br /><Selo texto={r.situacao} /></>
+                            ? <strong><Nota valor={r.notaFinal} minimo={60} /></strong>
                             : <><Nota valor={parcial} minimo={r.bimestres.length * 15} /><br /><span className="dica">parcial ({r.bimestres.length}/4)</span></>}
                         </td>
                       );
                     })}
                     <td><Frequencia valor={l.frequencia} /></td>
-                    <td><Selo texto={situacaoNoAno(l)} /></td>
+                    <td><Selo texto={l.situacaoNoAno} /></td>
                   </tr>
                 ))}
               </tbody>

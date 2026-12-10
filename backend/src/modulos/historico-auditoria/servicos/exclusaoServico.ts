@@ -73,8 +73,9 @@ export class ExclusaoServico {
   private readonly apagar: Record<Entidade, (r: Registro, trx: Transacao, autor: Autor) => Promise<{ id: number; login: string; nome: string }[]>> = {
     alunos: async (aluno, trx) => {
       const filtro = { alunoId: aluno.id };
-      if ((await this.notas.temNotas(filtro, trx)) || (await this.frequencia.temPresencas(aluno.id, trx))) {
-        throw recusa(aluno.nome, 'o aluno já tem notas ou presenças registradas', 'Inativar');
+      if ((await this.notas.temNotas(filtro, trx)) || (await this.frequencia.temPresencas(aluno.id, trx))
+        || (await this.historico.temLiberacoes(filtro, trx))) {
+        throw recusa(aluno.nome, 'o aluno já tem notas, presenças ou pedidos de liberação', 'Inativar');
       }
       // Uma matrícula é a do próprio cadastro; mais de uma já é a trajetória do aluno na escola.
       if ((await this.cadastro.contarMatriculas(filtro, trx)) > 1) {

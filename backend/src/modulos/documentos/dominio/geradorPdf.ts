@@ -12,6 +12,8 @@ export interface PaginaPdf {
   campos: [string, string][];
   /** A primeira linha é o cabeçalho; a primeira coluna, o nome do item. */
   tabela: CelulaPdf[][];
+  /** Frase em destaque logo abaixo da tabela, como o resultado final. */
+  destaque?: CelulaPdf;
   observacoes: string[];
 }
 

@@ -65,7 +65,8 @@ function tabela(linhas: PaginaPdf['tabela']) {
       widths: ['*', ...linhas[0].slice(1).map(() => 'auto')],
       body: linhas.map((linha, n) => linha.map((c, i) => ({
         text: c.texto,
-        bold: n === 0 || c.alerta,
+        // Notas em negrito (as abaixo da média também, em vermelho).
+        bold: n === 0 || c.alerta || (i > 0 && /^\d+(,\d+)?\*?$/.test(c.texto)),
         color: n === 0 ? '#ffffff' : c.alerta ? VERMELHO : undefined,
         fillColor: n === 0 ? AZUL : n % 2 === 0 ? AZUL_CLARO : undefined,
         alignment: i === 0 ? 'left' : 'center',
@@ -75,6 +76,15 @@ function tabela(linhas: PaginaPdf['tabela']) {
     layout: bordas,
   };
 }
+
+const destaque = ({ texto, alerta }: NonNullable<PaginaPdf['destaque']>) => ({
+  margin: [0, 10, 0, 0],
+  table: {
+    widths: ['*'],
+    body: [[{ text: texto, fontSize: 12.5, bold: true, color: alerta ? VERMELHO : AZUL, alignment: 'center', margin: [0, 4, 0, 4] }]],
+  },
+  layout: bordas,
+});
 
 const assinaturas = (nomes: string[]) => ({
   margin: [0, 55, 0, 0],
@@ -103,6 +113,7 @@ export class GeradorPdfMake implements GeradorPdf {
           ...cabecalho(documento),
           quadro(pagina.campos),
           tabela(pagina.tabela),
+          ...(pagina.destaque ? [destaque(pagina.destaque)] : []),
           ...pagina.observacoes.map((o, n) => ({ text: o, fontSize: 8.5, margin: [0, n === 0 ? 10 : 2, 0, 0] })),
           assinaturas(documento.assinaturas),
         ],

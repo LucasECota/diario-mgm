@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Usuario } from '../api';
-import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia, useVinculos, valores } from '../comum';
+import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia, useVinculos } from '../comum';
 import { useFiltro } from '../filtro';
-import { Icone } from '../icones';
 import { FiltroSituacao, useOrdenacao } from '../listas';
 import { AnoTodo } from './AnoTodo';
 import { Boletim } from './Boletim';
+import { FormularioNota } from './FormularioNota';
 
 interface Bimestre { bimestre: number; nota: number; recuperacao: number | null; valida: number }
 interface Linha {
@@ -13,7 +13,6 @@ interface Linha {
   frequencia: ResumoFrequencia;
 }
 
-const numero = (v: string) => (v === '' ? null : Number(v.replace(',', '.')));
 const SITUACOES: [string, string][] = [['aprovado', 'Aprovados'], ['reprovado', 'Reprovados'], ['em andamento', 'Em andamento']];
 const doBimestre = (n: number) => (l: Linha) => l.bimestres.find((b) => b.bimestre === n)?.valida;
 
@@ -75,29 +74,7 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
       {atual && (
         <>
           <h3>Lançar ou alterar nota (0 a 25 por bimestre)</h3>
-          <form onSubmit={async (evento) => {
-            const d = valores(evento);
-            const corpo = {
-              turmaId: atual.turmaId, disciplinaId: atual.disciplinaId, alunoId: Number(d.alunoId),
-              bimestre: Number(d.bimestre), nota: numero(d.nota), recuperacao: numero(d.recuperacao),
-              justificativa: d.justificativa || undefined,
-            };
-            if (await executar(() => api('PUT', '/notas', corpo), 'Nota salva.')) await carregar();
-          }}>
-            <label>Aluno
-              <select name="alunoId" required>
-                <option value="">Escolha…</option>
-                {linhas.map((l) => <option key={l.alunoId} value={l.alunoId}>{l.nome}</option>)}
-              </select>
-            </label>
-            <label>Bimestre
-              <select name="bimestre">{[1, 2, 3, 4].map((b) => <option key={b}>{b}</option>)}</select>
-            </label>
-            <label>Nota<input name="nota" inputMode="decimal" required pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" /><span className="dica">De 0 a 25. Ex.: 14,5</span></label>
-            <label>Recuperação<input name="recuperacao" inputMode="decimal" pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" /><span className="dica">Só se a nota for menor que 15</span></label>
-            <label>Justificativa (período fechado)<input name="justificativa" /></label>
-            <button type="submit"><Icone nome="salvar" />Salvar nota</button>
-          </form>
+          <FormularioNota key={atual.id} usuario={usuario} vinculo={atual} alunos={linhas} executar={executar} aoSalvar={carregar} />
           {mensagem}
 
           {filtro.campo}
@@ -125,25 +102,6 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
               ))}
             </tbody>
           </table></div>
-
-          {usuario.papel === 'professor' && (
-            <>
-              <h3>Pedir liberação de período fechado</h3>
-              <form onSubmit={async (evento) => {
-                const d = valores(evento);
-                await executar(() => api('POST', '/historico/liberacoes', {
-                  turmaId: atual.turmaId, disciplinaId: atual.disciplinaId,
-                  bimestre: Number(d.bimestre), motivo: d.motivo,
-                }), 'Pedido enviado à coordenação.');
-              }}>
-                <label>Bimestre
-                  <select name="bimestre">{[1, 2, 3, 4].map((b) => <option key={b}>{b}</option>)}</select>
-                </label>
-                <label>Motivo<input name="motivo" required /></label>
-                <button type="submit"><Icone nome="enviar" />Pedir liberação</button>
-              </form>
-            </>
-          )}
         </>
       )}
       {!atual && mensagem}

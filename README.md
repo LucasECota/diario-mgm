@@ -12,7 +12,7 @@ Para instalar e testar, siga o [LEIAME](LEIAME.md).
 - Abaixo de 15 no bimestre há recuperação: com 15 ou mais nela, o bimestre fica 15; com menos, vale a maior entre as duas notas.
 - Aprovação com nota final 60 e frequência de 75% dos dias com chamada (ano de 200 dias letivos).
 - Uma chamada por aula; presença em qualquer chamada do dia conta como o dia todo.
-- Em período fechado, toda alteração de nota exige justificativa; o professor também precisa de liberação da coordenação (vale 48 h).
+- Em período fechado, toda alteração de nota exige justificativa; o professor não altera direto: envia um pedido com a nova nota, e ela muda quando a coordenação aceita. A recusa exige um motivo, que o professor vê.
 
 > **Dados fictícios:** o sistema lida com menores de idade. Nunca use nomes ou dados reais de alunos em testes, exemplos, seeds ou commits.
 

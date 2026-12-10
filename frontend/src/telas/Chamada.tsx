@@ -12,14 +12,14 @@ const hoje = () => new Intl.DateTimeFormat('en-CA').format(new Date());
 
 function Detalhe({ linhas }: { linhas: Linha[] }) {
   const grupos = [
-    { titulo: 'Faltaram', nomes: linhas.filter((l) => !l.presente), selo: 'falta' },
-    { titulo: 'Presentes', nomes: linhas.filter((l) => l.presente), selo: 'presente' },
+    { titulo: 'Faltaram', nomes: linhas.filter((l) => !l.presente) },
+    { titulo: 'Presentes', nomes: linhas.filter((l) => l.presente) },
   ];
   return (
     <div className="detalhe">
       {grupos.map((g) => (
         <section key={g.titulo}>
-          <h4><Selo texto={g.selo} /> {g.titulo} ({g.nomes.length})</h4>
+          <h4>{g.titulo} ({g.nomes.length})</h4>
           {g.nomes.length === 0
             ? <p className="dica">Ninguém.</p>
             : <ul>{g.nomes.map((l) => <li key={l.alunoId}>{l.nome}</li>)}</ul>}
@@ -34,6 +34,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
   const [aulas, setAulas] = useState<Aula[]>([]);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [corrigindo, setCorrigindo] = useState<Aula | null>(null);
+  const [fechada, setFechada] = useState(false); // a lista de presença some depois de salvar
   const { executar, mensagem } = useAcao();
   const [vista, setVista] = useState<{ aulaId: number; linhas: Linha[] } | null>(null);
   const gestao = usuario.papel === 'gestao';
@@ -49,6 +50,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
   const carregar = useCallback(() => executar(async () => {
     const minha = ++carga.current;
     setCorrigindo(null);
+    setFechada(false);
     setVista(null);
     setLinhas([]);
     setAulas([]);
@@ -101,13 +103,20 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
     const ok = await executar(() => corrigindo
       ? api('PUT', `/chamadas/${corrigindo.id}`, { presencas, justificativa: dados.justificativa })
       : api('POST', '/chamadas', {
-        turmaId: atual!.turmaId, disciplinaId: atual!.disciplinaId, data: dados.data,
-        aula: Number(dados.aula), presencas,
+        turmaId: atual!.turmaId, disciplinaId: atual!.disciplinaId, data: dados.data, presencas,
       }), 'Chamada salva.');
     if (ok) {
       setAulas(await api('GET', `/chamadas?turmaId=${atual!.turmaId}&disciplinaId=${atual!.disciplinaId}`));
       setCorrigindo(null);
+      setFechada(true);
+      alunos.limpar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  }
+
+  function novaChamada() {
+    setLinhas(linhas.map((l) => ({ ...l, presente: true })));
+    setFechada(false);
   }
 
   return (
@@ -115,17 +124,19 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
       {seletor}
       {mensagem}
       {!atual && <p className="vazio">Escolha a turma e a disciplina para começar.</p>}
-      {atual && (!gestao || corrigindo) && (
+      {atual && !gestao && fechada && (
+        <button type="button" className="editar" onClick={novaChamada}><Icone nome="adicionar" />Nova chamada</button>
+      )}
+      {atual && (corrigindo || (!gestao && !fechada)) && (
         <form className="coluna" onSubmit={salvar}>
           {corrigindo ? (
             <>
-              <h3>Corrigir chamada de {corrigindo.data}, aula {corrigindo.numero}</h3>
+              <h3>Corrigir chamada de {corrigindo.data.split('-').reverse().join('/')}</h3>
               <label>Justificativa<input name="justificativa" required /></label>
             </>
           ) : (
             <>
               <label>Data<input name="data" type="date" defaultValue={hoje()} required /></label>
-              <label>Aula do dia<input name="aula" type="number" min={1} max={10} defaultValue={1} required /></label>
             </>
           )}
           <fieldset>
@@ -165,7 +176,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
                   onClick={() => void ver(a)}
                 >
                   <span aria-hidden="true">{vista?.aulaId === a.id ? '▾' : '▸'}</span>
-                  {a.data.split('-').reverse().join('/')} · aula {a.numero}
+                  {a.data.split('-').reverse().join('/')}
                 </button>
                 {gestao && <button className="pequeno editar" onClick={() => void abrir(a)}><Icone nome="editar" />Corrigir</button>}
                 {vista?.aulaId === a.id && <Detalhe linhas={vista.linhas} />}

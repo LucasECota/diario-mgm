@@ -75,7 +75,7 @@ export const Selo = ({ texto }: { texto: string }) => <span className={`selo ${T
 /** Nota em vermelho quando fica abaixo da média (60% do que vale). O sublinhado evita depender só da cor. */
 export function Nota({ valor, minimo }: { valor: number; minimo: number }) {
   const texto = valor.toLocaleString('pt-BR');
-  if (valor >= minimo) return <>{texto}</>;
+  if (valor >= minimo) return <strong>{texto}</strong>;
   return <span className="abaixo" title="Abaixo da média">{texto}<span className="so-leitor"> (abaixo da média)</span></span>;
 }
 

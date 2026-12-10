@@ -77,15 +77,11 @@ function colunas(entidade: string, anoAtual: number, salas: Registro[]): Coluna[
 
 interface Grupo { valor: string; rotulo: string; contem: (r: Registro) => boolean }
 
-/** Alunos separados pela turma do ano atual; a primeira categoria é a que abre. */
+/** Alunos separados pela turma do ano atual; a primeira é a que abre. Quem não tem turma no ano aparece na busca. */
 function gruposDeAlunos(alunos: Registro[], ano: number): Grupo[] {
   const turmas = [...new Map(alunos.filter((r) => r.turmaAno === ano).map((r) => [r.turmaId as number, String(r.turma)]))]
     .sort((a, b) => porNome(a[1], b[1]));
-  return [
-    ...turmas.map(([id, nome]) => ({ valor: String(id), rotulo: nome, contem: (r: Registro) => r.turmaId === id && r.turmaAno === ano })),
-    { valor: 'sem', rotulo: 'Sem turma', contem: (r) => !ano || r.turmaAno !== ano },
-    { valor: 'todos', rotulo: 'Todos', contem: () => true },
-  ];
+  return turmas.map(([id, nome]) => ({ valor: String(id), rotulo: nome, contem: (r) => r.turmaId === id && r.turmaAno === ano }));
 }
 
 /**

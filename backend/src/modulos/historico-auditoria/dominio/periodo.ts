@@ -5,6 +5,12 @@ export const VALIDADE_LIBERACAO_HORAS = 48;
 
 export type SituacaoLiberacao = 'pendente' | 'aprovada' | 'recusada';
 
+/** Nota como foi (ou como se pede que fique). */
+export interface ValorDaNota {
+  nota: number;
+  recuperacao: number | null;
+}
+
 export interface Alteracao {
   tabela: string;
   registroId: string;

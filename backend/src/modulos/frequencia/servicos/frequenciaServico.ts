@@ -27,13 +27,18 @@ export class FrequenciaServico {
     const e = objeto(entrada);
     const turmaId = inteiro(e.turmaId, 'turma');
     const disciplinaId = inteiro(e.disciplinaId, 'disciplina');
-    const numero = inteiro(e.aula, 'aula', 1, AULAS_POR_DIA);
+    const informada = e.aula === undefined ? null : inteiro(e.aula, 'aula', 1, AULAS_POR_DIA);
     const dia = data(e.data, 'data');
     const { professorId } = await this.cadastro.exigirAtuacao(usuario, turmaId, disciplinaId);
     const turma = await this.cadastro.buscar('turmas', turmaId);
     validarDataDaChamada(dia, turma.ano as number, this.hoje());
     const alunos = await this.cadastro.listarTurma(turmaId);
     const presencas = validarPresencas(e.presencas, alunos.map((a) => a.id));
+    const doDia = await this.repositorio.listarAulas(turmaId, disciplinaId);
+    if (doDia.some((a) => a.data === dia)) {
+      throw new ErroConflito('Já existe uma chamada dessa turma nesse dia. Para mudar, peça a correção à coordenação.');
+    }
+    const numero = informada ?? await this.proximaAula(turmaId, dia);
     if (await this.repositorio.aulaNoHorario(turmaId, dia, numero)) {
       throw new ErroConflito('Já existe chamada para essa turma nessa data e aula.');
     }
@@ -46,6 +51,14 @@ export class FrequenciaServico {
       })), trx);
       return { id };
     });
+  }
+
+  /** O número da aula é interno: a chamada entra no primeiro horário livre da turma (outras disciplinas usam os demais). */
+  private async proximaAula(turmaId: number, dia: string): Promise<number> {
+    for (let numero = 1; numero <= AULAS_POR_DIA; numero += 1) {
+      if (!(await this.repositorio.aulaNoHorario(turmaId, dia, numero))) return numero;
+    }
+    throw new ErroConflito(`Essa turma já tem ${AULAS_POR_DIA} chamadas nesse dia.`);
   }
 
   /** Corrigir uma chamada salva exige o perfil de gestão e fica registrado. */

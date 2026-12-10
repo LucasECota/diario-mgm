@@ -37,6 +37,10 @@ export class CadastroServico {
   async criar(entidade: Entidade, entrada: unknown) {
     const dados = ENTIDADES[entidade](entrada);
     if (entidade === 'professores' && !dados.usuario_id) {
+      // Conferida antes de criar a conta, para um cadastro recusado não deixar login sem professor.
+      if (dados.disciplina_id && !(await this.repositorio.buscar('disciplinas', dados.disciplina_id as number))) {
+        throw new ErroValidacao('A disciplina escolhida não existe.');
+      }
       return this.repositorio.inserir(entidade, { ...dados, usuario_id: await this.criarContaDoProfessor(entrada, dados.nome as string) });
     }
     if (entidade === 'alunos') return this.criarAluno(entrada, dados);
@@ -59,12 +63,15 @@ export class CadastroServico {
     }
   }
 
-  /** Com turmaId, o aluno já nasce matriculado. A turma é conferida antes, para não sobrar aluno sem matrícula. */
+  /** Todo aluno nasce matriculado. A turma é conferida antes, para não sobrar aluno sem matrícula. */
   private async criarAluno(entrada: unknown, dados: object) {
     const { turmaId } = objeto(entrada);
-    const turma = turmaId === undefined ? null : await this.buscarAtivo('turmas', inteiro(turmaId, 'turma'));
+    if (turmaId === undefined || turmaId === null || turmaId === '') {
+      throw new ErroValidacao('Escolha a turma do aluno: não dá para cadastrar um aluno sem turma.');
+    }
+    const turma = await this.buscarAtivo('turmas', inteiro(turmaId, 'turma'));
     const aluno = await this.repositorio.inserir('alunos', dados);
-    if (turma) await this.repositorio.inserirMatricula(aluno.id, turma.id, turma.ano as number);
+    await this.repositorio.inserirMatricula(aluno.id, turma.id, turma.ano as number);
     return aluno;
   }
 
@@ -138,12 +145,14 @@ export class CadastroServico {
     return this.repositorio.matriculasDoAluno(alunoId);
   }
 
+  /** Turma e disciplina têm um professor só. Com transferir: true, ela passa do atual para o indicado. */
   async vincular(entrada: unknown) {
     const e = objeto(entrada);
     const turma = await this.buscarAtivo('turmas', inteiro(e.turmaId, 'turma'));
     const disciplina = await this.buscarAtivo('disciplinas', inteiro(e.disciplinaId, 'disciplina'));
     const professor = await this.buscarAtivo('professores', inteiro(e.professorId, 'professor'));
-    if (await this.repositorio.vinculoAtivo(turma.id, disciplina.id)) {
+    const atual = await this.repositorio.vinculoAtivo(turma.id, disciplina.id);
+    if (atual && (e.transferir !== true || atual.professorId === professor.id)) {
       throw new ErroConflito('Essa turma já tem professor para essa disciplina.');
     }
     const ano = turma.ano as number;
@@ -152,7 +161,9 @@ export class CadastroServico {
         `${String(professor.nome)} já leciona em ${MAXIMO_DE_TURMAS_POR_PROFESSOR} turmas em ${ano}, que é o máximo por professor. Retire uma turma ou escolha outro professor.`,
       );
     }
-    return { id: await this.repositorio.inserirVinculo(turma.id, disciplina.id, professor.id) };
+    if (!atual) return { id: await this.repositorio.inserirVinculo(turma.id, disciplina.id, professor.id) };
+    // Notas e chamadas já registradas não mudam: só passa a ser outro quem leciona daqui em diante.
+    return { id: await this.repositorio.transferirVinculo(atual.id, turma.id, disciplina.id, professor.id) };
   }
 
   async desvincular(id: number) {

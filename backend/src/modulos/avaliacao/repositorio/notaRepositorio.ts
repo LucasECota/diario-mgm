@@ -31,6 +31,12 @@ export class NotaRepositorio {
     return l && paraNota(l);
   }
 
+  /** Consulta simples, sem travar a linha. */
+  async atual(chave: ChaveNota): Promise<NotaGravada | undefined> {
+    const l = await this.db('notas').where(colunas(chave)).first();
+    return l && paraNota(l);
+  }
+
   async salvar(chave: ChaveNota, nota: NotaBimestre, trx: unknown): Promise<number> {
     const [{ id }] = await (trx as Knex)('notas')
       .insert({ ...colunas(chave), nota: nota.nota, recuperacao: nota.recuperacao })

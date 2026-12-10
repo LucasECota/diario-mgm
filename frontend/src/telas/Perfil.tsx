@@ -8,13 +8,13 @@ const PERMISSOES = {
     'Cadastrar, editar, desativar e excluir professores e coordenadores, na página Equipe',
     'Matricular alunos, em Cadastros, e definir as turmas de cada professor, na página Equipe',
     'Corrigir chamadas e lançar notas de qualquer turma',
-    'Fechar bimestres e aprovar pedidos de liberação',
+    'Fechar bimestres e aceitar ou recusar pedidos de alteração de nota',
     'Emitir boletins e históricos escolares',
   ],
   professor: [
     'Fazer a chamada das suas turmas',
     'Lançar notas das suas turmas e disciplinas',
-    'Pedir liberação para alterar um bimestre fechado',
+    'Pedir à coordenação a alteração de uma nota em bimestre fechado',
   ],
 };
 

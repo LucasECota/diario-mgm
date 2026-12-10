@@ -24,7 +24,10 @@ interface Pessoa {
 interface Dados { professores: Registro[]; contas: Conta[]; disciplinas: Registro[]; turmas: Registro[]; vinculos: Vinculo[] }
 
 /** Vínculos a criar e a remover quando o formulário do professor é salvo. */
-interface MudancaDeTurmas { adicionar: { turmaId: number; disciplinaId: number }[]; remover: number[] }
+interface MudancaDeTurmas { adicionar: NovoVinculo[]; remover: number[] }
+
+/** Com transferir, a turma sai do professor que a tem hoje. */
+interface NovoVinculo { turmaId: number; disciplinaId: number; transferir?: boolean }
 
 /** Mesmo limite que a API aplica; várias disciplinas na mesma turma contam uma vez. */
 const MAXIMO_DE_TURMAS = 6;
@@ -75,10 +78,27 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
     .sort((a, b) => porNome(a.nome, b.nome));
   const vinculoDe = (turmaId: number, disciplina: number) => proprios.find((v) => v.turmaId === turmaId && v.disciplinaId === disciplina);
   const marcada = (turmaId: number, disciplina: number) => marcadas[`${turmaId}-${disciplina}`] ?? Boolean(vinculoDe(turmaId, disciplina));
+  /** Vínculo de outro professor com essa turma e disciplina, se houver. */
+  const deOutro = (turmaId: number, disciplina: number) =>
+    vinculos.find((v) => v.turmaId === turmaId && v.disciplinaId === disciplina && v.professorId !== professor?.id);
+  const nomeDaDisciplina = (id: number) => disciplinas.find((d) => d.id === id)?.nome;
 
   // Turmas distintas que o professor terá se o formulário for salvo como está.
   const escolhidas = new Set(turmas.filter((t) => lecionadas.some((d) => marcada(t.id, d))).map((t) => t.id));
   const noLimite = escolhidas.size >= MAXIMO_DE_TURMAS;
+  // Turmas marcadas que hoje são de outro professor e mudam de mãos ao salvar.
+  const transferencias = lecionadas.flatMap((disciplina) => turmas.flatMap((t) => {
+    const outro = deOutro(t.id, disciplina);
+    return outro && marcada(t.id, disciplina) ? [outro] : [];
+  }));
+
+  function marcar(turma: Registro, disciplina: number, quer: boolean) {
+    const outro = deOutro(turma.id, disciplina);
+    if (quer && outro && !window.confirm(
+      `Transferir ${nomeDaDisciplina(disciplina)} do ${turma.nome} de ${outro.professor} para este professor?\n\nA mudança só vale depois de salvar.`,
+    )) return;
+    setMarcadas((antes) => ({ ...antes, [`${turma.id}-${disciplina}`]: quer }));
+  }
 
   function mudancas(): MudancaDeTurmas {
     const resultado: MudancaDeTurmas = { adicionar: [], remover: [] };
@@ -86,7 +106,9 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
       for (const turma of turmas) {
         const vinculo = vinculoDe(turma.id, disciplina);
         const quer = marcada(turma.id, disciplina);
-        if (quer && !vinculo) resultado.adicionar.push({ turmaId: turma.id, disciplinaId: disciplina });
+        if (quer && !vinculo) {
+          resultado.adicionar.push({ turmaId: turma.id, disciplinaId: disciplina, transferir: Boolean(deOutro(turma.id, disciplina)) });
+        }
         if (!quer && vinculo) resultado.remover.push(vinculo.id);
       }
     }
@@ -135,21 +157,25 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
         )}
         {aba === 'professores' && lecionadas.map((disciplina) => (
           <fieldset key={disciplina} className="turmas-do-professor">
-            <legend>Turmas em que leciona {disciplinas.find((d) => d.id === disciplina)?.nome} ({ano || 'ano atual'})</legend>
+            <legend>Turmas em que leciona {nomeDaDisciplina(disciplina)} ({ano || 'ano atual'})</legend>
             {turmas.length === 0 && <p className="dica">Antes, cadastre uma turma em Cadastros.</p>}
             <div>
               {turmas.map((t) => {
-                const outro = vinculos.find((v) => v.turmaId === t.id && v.disciplinaId === disciplina && v.professorId !== professor?.id);
-                const escolhida = !outro && marcada(t.id, disciplina);
+                const outro = deOutro(t.id, disciplina);
+                const escolhida = marcada(t.id, disciplina);
                 const semVaga = !escolhida && noLimite && !escolhidas.has(t.id);
                 return (
                   <label key={t.id} className="marca">
                     <input
-                      type="checkbox" disabled={Boolean(outro) || semVaga} checked={escolhida}
-                      onChange={(e) => setMarcadas((antes) => ({ ...antes, [`${t.id}-${disciplina}`]: e.target.checked }))}
+                      type="checkbox" disabled={semVaga} checked={escolhida}
+                      onChange={(e) => marcar(t, disciplina, e.target.checked)}
                     />
                     <span>
-                      {t.nome} <span className="dica">· {outro ? `já é de ${outro.professor}` : TURNOS[String(t.turno)]}</span>
+                      {t.nome}{' '}
+                      <span className="dica">
+                        · {TURNOS[String(t.turno)]}
+                        {outro && ` · ${escolhida ? 'sairá de' : 'hoje com'} ${outro.professor}`}
+                      </span>
                     </span>
                   </label>
                 );
@@ -157,6 +183,14 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
             </div>
           </fieldset>
         ))}
+        {aba === 'professores' && transferencias.length > 0 && (
+          <div className="aviso turmas-do-professor" role="status">
+            <strong>Ao salvar, serão transferidas para este professor:</strong>
+            <ul>
+              {transferencias.map((v) => <li key={v.id}>{v.disciplina} do {v.turma}, hoje com {v.professor}</li>)}
+            </ul>
+          </div>
+        )}
         <div className="botoes">
           <button type="submit"><Icone nome={professor ? 'salvar' : 'adicionar'} />{professor ? 'Salvar alterações' : 'Cadastrar'}</button>
           <button type="button" onClick={aoCancelar}><Icone nome="cancelar" />Cancelar</button>
@@ -222,7 +256,10 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
     } catch (e) {
       setFormulario(null);
       await buscar();
-      throw new Error(`O cadastro de ${professor.nome} foi salvo, mas as turmas não: ${(e as Error).message}`);
+      throw new Error(
+        `O cadastro de ${professor.nome} foi salvo, mas houve um erro nas turmas: ${(e as Error).message} `
+        + 'Confira as turmas na lista e use Editar para completar o que faltou.',
+      );
     }
   }
 
