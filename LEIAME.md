@@ -90,7 +90,7 @@ As telas mostram só as turmas do ano letivo atual (o mais recente entre as turm
 
 ### Roteiro sugerido
 
-1. **H01:** entre como `coordenacao`. Em **Cadastros**, cadastre um aluno na turma de demonstração e busque pelo nome. Em **Equipe**, veja os professores e a coordenação (**Adicionar pessoa** cria o cadastro e o login; em **Editar**, marque as turmas em que o professor leciona).
+1. **H01:** entre como `coordenacao`. Em **Cadastros**, cadastre um aluno na turma de demonstração e busque pelo nome. Em **Equipe**, veja os professores e a coordenação (**Adicionar professor(a)** ou **Adicionar coordenador(a)** cria o cadastro e o login; em **Editar**, marque as turmas em que o professor leciona).
 2. **H02:** saia e entre como `prof.demo`. Em **Chamada**, escolha a turma, use a **aula 2**, marque uma falta e salve. Clique na chamada salva para ver presentes e faltosos.
 3. **H04:** em **Notas**, altere a nota de um aluno. Lance, por exemplo, nota 10 e recuperação 20: o bimestre fica com 15. Veja também **Ano todo**.
 4. **Período fechado:** como `coordenacao`, feche um bimestre em **Períodos**. Como `prof.demo`, tente alterar a nota e peça a liberação em **Notas**. Como `coordenacao`, aprove. Como `prof.demo`, altere com justificativa.

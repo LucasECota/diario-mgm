@@ -170,6 +170,7 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
 export function Equipe({ usuario }: { usuario: Usuario }) {
   const [dados, setDados] = useState<Dados | null>(null);
   const [aba, setAba] = useState<Aba>('professores');
+  const adicionar = aba === 'professores' ? 'Adicionar professor(a)' : 'Adicionar coordenador(a)';
   // null: formulário fechado; 'novo': cadastro; um professor: edição.
   const [formulario, setFormulario] = useState<'novo' | Registro | null>(null);
   const [situacao, setSituacao] = useState('');
@@ -271,7 +272,7 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
           type="button" className="principal" aria-expanded={formulario === 'novo'}
           aria-controls={formulario ? 'formulario-equipe' : undefined} onClick={() => setFormulario('novo')}
         >
-          <Icone nome="adicionar" />Adicionar pessoa
+          <Icone nome="adicionar" />{adicionar}
         </button>
       </div>
 
@@ -338,7 +339,7 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
         </div>
       )}
       {nadaEncontrado}
-      {dados && pessoas.length === 0 && <p className="vazio">Ninguém cadastrado ainda. Use “Adicionar pessoa”.</p>}
+      {dados && pessoas.length === 0 && <p className="vazio">Ninguém cadastrado ainda. Use “{adicionar}”.</p>}
     </>
   );
 }
