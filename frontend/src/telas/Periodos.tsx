@@ -11,7 +11,7 @@ interface Liberacao {
 }
 
 export function Periodos({ usuario }: { usuario: Usuario }) {
-  const [ano, setAno] = useState(new Date().getFullYear());
+  const ano = new Date().getFullYear(); // só o ano letivo atual; os anteriores ficam no histórico
   const [periodos, setPeriodos] = useState<Periodo[]>([]);
   const [pedidos, setPedidos] = useState<Liberacao[]>([]);
   const { executar, mensagem } = useAcao();
@@ -33,7 +33,6 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
 
   return (
     <>
-      <label className="curto">Ano letivo<input type="number" value={ano} onChange={(e) => setAno(Number(e.target.value))} /></label>
       {mensagem}
       <ul className="lista">
         {periodos.map((p) => (
