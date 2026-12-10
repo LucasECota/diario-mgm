@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, definirToken, temToken, type Usuario } from './api';
 import { useAcao, valores } from './comum';
+import { Icone, type NomeIcone } from './icones';
 import { Cadastros, Contas, Organizacao } from './telas/Cadastros';
 import { Chamada } from './telas/Chamada';
 import { Notas } from './telas/Notas';
@@ -8,27 +9,53 @@ import { Periodos } from './telas/Periodos';
 
 function Entrada({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
   const { executar, mensagem } = useAcao();
+  const [mostrar, setMostrar] = useState(false);
+  const [entrando, setEntrando] = useState(false);
   return (
-    <form className="coluna entrada" onSubmit={(evento) => {
-      const corpo = valores(evento);
-      void executar(async () => {
-        const r = await api<{ token: string; usuario: Usuario }>('POST', '/acesso/login', corpo);
-        definirToken(r.token);
-        aoEntrar(r.usuario);
-      });
-    }}>
-      <label>Login<input name="login" required autoComplete="username" /></label>
-      <label>Senha<input name="senha" type="password" required autoComplete="current-password" /></label>
-      <button type="submit">Entrar</button>
-      {mensagem}
-    </form>
+    <div className="acesso">
+      <section className="acesso-marca">
+        <img src="/brasao.png" alt="Brasão da Escola Municipal Murillo Garcia Moreira" width={176} height={176} />
+        <p className="acesso-escola">Escola Municipal<br />Murillo Garcia Moreira</p>
+        <p className="acesso-lema">Educando gerações e construindo histórias!</p>
+        <p className="acesso-cidade">Rio Piracicaba · MG</p>
+      </section>
+      <main className="acesso-formulario">
+        <form className="coluna entrada" onSubmit={async (evento) => {
+          const corpo = valores(evento);
+          setEntrando(true);
+          await executar(async () => {
+            const r = await api<{ token: string; usuario: Usuario }>('POST', '/acesso/login', corpo);
+            definirToken(r.token);
+            aoEntrar(r.usuario);
+          });
+          setEntrando(false);
+        }}>
+          <div>
+            <h1>DiárioMGM</h1>
+            <p className="dica">Entre para acessar o diário escolar.</p>
+          </div>
+          <label>Login<input name="login" required autoComplete="username" autoFocus /></label>
+          <label>Senha<input name="senha" type={mostrar ? 'text' : 'password'} required autoComplete="current-password" /></label>
+          <label className="marca"><input type="checkbox" checked={mostrar} onChange={(e) => setMostrar(e.target.checked)} />Mostrar senha</label>
+          {mensagem}
+          <button type="submit" disabled={entrando}>{entrando ? 'Entrando…' : 'Entrar'}</button>
+          <p className="dica">Esqueceu a senha? Procure a coordenação.</p>
+        </form>
+      </main>
+    </div>
   );
 }
 
-const ABAS = {
-  gestao: ['Cadastros', 'Matrículas e vínculos', 'Contas', 'Chamada', 'Notas', 'Períodos'],
-  professor: ['Chamada', 'Notas', 'Períodos'],
-};
+interface Secao { nome: string; icone: NomeIcone; descricao: string; gestao?: boolean }
+
+const SECOES: Secao[] = [
+  { nome: 'Cadastros', icone: 'cadastros', descricao: 'Alunos, professores, turmas, disciplinas e salas.', gestao: true },
+  { nome: 'Matrículas e vínculos', icone: 'vinculos', descricao: 'Coloque cada aluno em uma turma e defina o professor de cada disciplina.', gestao: true },
+  { nome: 'Contas', icone: 'contas', descricao: 'Quem pode entrar no sistema e com qual perfil.', gestao: true },
+  { nome: 'Chamada', icone: 'chamada', descricao: 'Registre a presença de cada aula e consulte chamadas anteriores.' },
+  { nome: 'Notas', icone: 'notas', descricao: 'Lance notas e acompanhe a situação dos alunos.' },
+  { nome: 'Períodos', icone: 'periodos', descricao: 'Bimestres abertos, fechados e pedidos de liberação.' },
+];
 
 export function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -38,42 +65,45 @@ export function App() {
     if (temToken()) api<Usuario>('GET', '/acesso/eu').then(setUsuario).catch(() => definirToken(null));
   }, []);
 
-  if (!usuario) {
-    return (
-      <main>
-        <img className="brasao-entrada" src="/brasao.png" alt="Brasão da Escola Municipal Murillo Garcia Moreira" width={160} height={160} />
-        <h1 style={{ textAlign: 'center' }}>DiárioMGM</h1>
-        <Entrada aoEntrar={(u) => { setAba(''); setUsuario(u); }} />
-      </main>
-    );
-  }
+  if (!usuario) return <Entrada aoEntrar={(u) => { setAba(''); setUsuario(u); }} />;
 
-  const atual = aba || ABAS[usuario.papel][0];
+  const gestao = usuario.papel === 'gestao';
+  const secoes = SECOES.filter((s) => gestao || !s.gestao);
+  const atual = secoes.find((s) => s.nome === aba) ?? secoes[0];
+
   return (
-    <>
+    <div className="moldura">
       <a className="pular" href="#conteudo">Pular para o conteúdo</a>
-      <header className="topo">
-        <div className="topo-conteudo">
-          <img className="brasao-topo" src="/brasao.png" alt="Brasão da escola" width={48} height={48} />
-          <h1>DiárioMGM</h1>
-          <span className="quem">{usuario.nome}<small>{usuario.papel === 'gestao' ? 'Coordenação' : 'Professor'}</small></span>
-          <button onClick={() => { definirToken(null); setUsuario(null); }}>Sair</button>
+      <header className="lateral">
+        <div className="marca-sistema">
+          <img src="/brasao.png" alt="" width={44} height={44} />
+          <span><strong>DiárioMGM</strong><small>E. M. Murillo G. Moreira</small></span>
+        </div>
+        <nav aria-label="Seções">
+          {secoes.map((s) => (
+            <button key={s.nome} aria-current={s === atual ? 'page' : undefined} onClick={() => setAba(s.nome)}>
+              <Icone nome={s.icone} />{s.nome}
+            </button>
+          ))}
+        </nav>
+        <div className="usuario">
+          <span className="avatar" aria-hidden="true">{usuario.nome.charAt(0).toUpperCase()}</span>
+          <span className="quem">{usuario.nome}<small>{gestao ? 'Coordenação' : 'Professor'}</small></span>
+          <button className="sair" onClick={() => { definirToken(null); setUsuario(null); }}><Icone nome="sair" />Sair</button>
         </div>
       </header>
       <main id="conteudo">
-        <nav className="abas" aria-label="Seções">
-          {ABAS[usuario.papel].map((a) => (
-            <button key={a} aria-current={a === atual ? 'page' : undefined} onClick={() => setAba(a)}>{a}</button>
-          ))}
-        </nav>
-        <h2>{atual}</h2>
-        {atual === 'Cadastros' && <Cadastros />}
-        {atual === 'Matrículas e vínculos' && <Organizacao />}
-        {atual === 'Contas' && <Contas />}
-        {atual === 'Chamada' && <Chamada usuario={usuario} />}
-        {atual === 'Notas' && <Notas usuario={usuario} />}
-        {atual === 'Períodos' && <Periodos usuario={usuario} />}
+        <div className="titulo-pagina">
+          <h2>{atual.nome}</h2>
+          <p>{atual.descricao}</p>
+        </div>
+        {atual.nome === 'Cadastros' && <Cadastros />}
+        {atual.nome === 'Matrículas e vínculos' && <Organizacao />}
+        {atual.nome === 'Contas' && <Contas />}
+        {atual.nome === 'Chamada' && <Chamada usuario={usuario} />}
+        {atual.nome === 'Notas' && <Notas usuario={usuario} />}
+        {atual.nome === 'Períodos' && <Periodos usuario={usuario} />}
       </main>
-    </>
+    </div>
   );
 }

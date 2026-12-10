@@ -52,3 +52,14 @@ export function situacao(final: number | null, atingeFrequencia: boolean | null)
   if (final === null || atingeFrequencia === null) return 'em andamento';
   return final >= MINIMO_FINAL && atingeFrequencia ? 'aprovado' : 'reprovado';
 }
+
+export const bimestreAbaixo = (nota: number) => nota < MINIMO_BIMESTRE;
+
+/** Soma do ano, mesmo incompleta, e se ela está abaixo de 60% do que já foi distribuído. */
+export function totalDoAno(notas: number[]): { total: number | null; abaixo: boolean } {
+  if (notas.length === 0) return { total: null, abaixo: false };
+  const final = notaFinal(notas);
+  if (final !== null) return { total: final, abaixo: final < MINIMO_FINAL };
+  const total = notas.reduce((soma, n) => soma + Math.round(n * 100), 0) / 100;
+  return { total, abaixo: total < notas.length * MINIMO_BIMESTRE };
+}

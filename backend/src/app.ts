@@ -63,7 +63,7 @@ export function criarApp(db: Knex, acesso: AcessoServico = criarAcesso(db)): exp
   const frequencia = new FrequenciaServico(new FrequenciaRepositorio(db), cadastro, historico);
   const avaliacao = new AvaliacaoServico(new NotaRepositorio(db), cadastro, frequencia, historico);
 
-  const boletim = new BoletimServico(cadastro, avaliacao, new GeradorPdfMake());
+  const boletim = new BoletimServico(cadastro, avaliacao, frequencia, new GeradorPdfMake());
   const guardas = { login, gestao: exigirPapel('gestao'), usuarioDe };
 
   app.use('/acesso', acessoRotas(acesso));

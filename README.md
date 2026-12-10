@@ -4,7 +4,7 @@ Sistema escolar da Escola Municipal Murillo Garcia Moreira: chamada, frequência
 
 Para instalar e testar, siga o [LEIAME](LEIAME.md).
 
-**Situação:** cadastros com matrícula e vínculo de professor (H01), chamada por aula com correção pela gestão (H02) lançamento de notas com recuperação, fechamento de período e liberação (H04) e boletim em PDF (H05), com login por perfil. As decisões estão em [`docs/adr`](docs/adr).
+**Situação:** cadastros com matrícula e vínculo de professor (H01), chamada por aula com correção pela gestão (H02) lançamento de notas com recuperação, fechamento de período e liberação (H04) boletim em PDF (H05) e histórico escolar (H07), com login por perfil. As decisões estão em [`docs/adr`](docs/adr).
 
 ### Regras implementadas
 

@@ -1,9 +1,14 @@
-// Interface do módulo Documentos: gerarBoletim (H05).
+// Interface do módulo Documentos: gerarBoletim (H05) e gerarHistorico (H07).
 import { ErroNaoEncontrado, ErroValidacao } from '../../../erros';
 import type { AvaliacaoServico } from '../../avaliacao/servicos/avaliacaoServico';
 import type { CadastroServico } from '../../cadastro/servicos/cadastroServico';
-import { montarBoletim, type AlunoNoBoletim } from '../dominio/boletim';
+import type { FrequenciaServico } from '../../frequencia/servicos/frequenciaServico';
+import {
+  montarBoletim, montarHistorico, type AlunoNoBoletim, type AnoNoHistorico, type Emissao,
+  type FrequenciaAnual, type Identificacao,
+} from '../dominio/boletim';
 import type { GeradorPdf } from '../dominio/geradorPdf';
+import { BRASAO } from './brasao';
 
 /** O que este módulo precisa saber de quem pede (sem depender do módulo Acesso). */
 export interface Solicitante {
@@ -13,36 +18,94 @@ export interface Solicitante {
   papel: 'gestao' | 'professor';
 }
 
+const TURNOS: Record<string, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
+
+const emissao = (): Emissao => ({
+  brasao: BRASAO,
+  data: new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(new Date()),
+});
+
 export class BoletimServico {
   constructor(
     private readonly cadastro: CadastroServico,
     private readonly avaliacao: AvaliacaoServico,
+    private readonly frequencia: FrequenciaServico,
     private readonly gerador: GeradorPdf,
   ) {}
+
+  private async identificacao(alunoId: number, primeiroAno: number): Promise<Identificacao> {
+    const a = await this.cadastro.buscar('alunos', alunoId);
+    return {
+      nome: a.nome as string,
+      matricula: `${primeiroAno}${String(alunoId).padStart(5, '0')}`,
+      nascimento: (a.dataNascimento as string | null) ?? null,
+      responsavel: (a.responsavel as string | null) ?? null,
+    };
+  }
+
+  private async frequenciaDoAno(alunoId: number, ano: number): Promise<FrequenciaAnual> {
+    const f = await this.frequencia.frequenciaDoAluno(alunoId, ano);
+    return { diasRegistrados: f.diasRegistrados, faltas: f.faltas, percentual: f.percentual, abaixo: f.atingeMinimo === false };
+  }
+
+  /** Disciplinas da turma e o desempenho de cada aluno nelas. */
+  private async quadros(usuario: Solicitante, turmaId: number) {
+    const vinculos = (await this.cadastro.vinculosDe(usuario)).filter((v) => v.turmaId === turmaId);
+    return Promise.all(vinculos.map(async (v) => ({
+      disciplina: v.disciplina,
+      alunos: await this.avaliacao.quadroDaTurma(usuario, turmaId, v.disciplinaId),
+    })));
+  }
 
   /** Boletim de um aluno ou, sem alunoId, da turma toda. */
   async gerarBoletim(usuario: Solicitante, turmaId: number, alunoId?: number): Promise<Buffer> {
     const turma = await this.cadastro.buscar('turmas', turmaId);
-    const vinculos = (await this.cadastro.vinculosDe(usuario)).filter((v) => v.turmaId === turmaId);
-    if (vinculos.length === 0) throw new ErroValidacao('A turma não tem disciplinas com professor vinculado.');
+    const ano = turma.ano as number;
+    const quadros = await this.quadros(usuario, turmaId);
+    if (quadros.length === 0) throw new ErroValidacao('A turma não tem disciplinas com professor vinculado.');
+    const matriculados = (await this.cadastro.listarTurma(turmaId)).filter((a) => alunoId === undefined || a.id === alunoId);
+    if (matriculados.length === 0) throw new ErroNaoEncontrado('Nenhum aluno encontrado nessa turma.');
 
-    const alunos = new Map<number, AlunoNoBoletim>();
-    for (const vinculo of vinculos) {
-      for (const linha of await this.avaliacao.quadroDaTurma(usuario, turmaId, vinculo.disciplinaId)) {
-        if (alunoId !== undefined && linha.alunoId !== alunoId) continue;
-        const aluno = alunos.get(linha.alunoId) ?? {
-          nome: linha.nome, faltas: linha.frequencia.faltas, frequencia: linha.frequencia.percentual, disciplinas: [],
-        };
-        aluno.disciplinas.push({
-          disciplina: vinculo.disciplina,
-          bimestres: [1, 2, 3, 4].map((n) => linha.bimestres.find((b) => b.bimestre === n)?.valida ?? null),
-          notaFinal: linha.notaFinal,
-          situacao: linha.situacao,
-        });
-        alunos.set(linha.alunoId, aluno);
-      }
+    const alunos: AlunoNoBoletim[] = [];
+    for (const { id } of matriculados) {
+      const [primeira] = await this.cadastro.matriculasDoAluno(id);
+      alunos.push({
+        ...(await this.identificacao(id, primeira.ano)),
+        frequencia: await this.frequenciaDoAno(id, ano),
+        disciplinas: quadros.map((q) => {
+          const linha = q.alunos.find((l) => l.alunoId === id)!;
+          return {
+            disciplina: q.disciplina,
+            bimestres: [1, 2, 3, 4].map((n) => {
+              const b = linha.bimestres.find((x) => x.bimestre === n);
+              return b ? { nota: b.valida, abaixo: b.abaixo } : null;
+            }),
+            total: linha.total, parcial: linha.notaFinal === null, abaixo: linha.abaixo, situacao: linha.situacao,
+          };
+        }),
+      });
     }
-    if (alunos.size === 0) throw new ErroNaoEncontrado('Nenhum aluno encontrado nessa turma.');
-    return this.gerador.gerar(montarBoletim(turma.nome as string, turma.ano as number, [...alunos.values()]));
+    return this.gerador.gerar(montarBoletim(turma.nome as string, ano, TURNOS[turma.turno as string] ?? '', alunos, emissao()));
+  }
+
+  /** H07: todos os anos em que o aluno esteve matriculado. */
+  async gerarHistorico(usuario: Solicitante, alunoId: number): Promise<Buffer> {
+    await this.cadastro.buscar('alunos', alunoId);
+    const matriculas = await this.cadastro.matriculasDoAluno(alunoId);
+    if (matriculas.length === 0) throw new ErroNaoEncontrado('O aluno ainda não tem matrícula em nenhum ano.');
+
+    const anos: AnoNoHistorico[] = [];
+    for (const m of matriculas) {
+      anos.push({
+        ano: m.ano,
+        turma: m.turma,
+        frequencia: await this.frequenciaDoAno(alunoId, m.ano),
+        disciplinas: (await this.quadros(usuario, m.turmaId)).flatMap((q) => {
+          const l = q.alunos.find((x) => x.alunoId === alunoId);
+          return l ? [{ disciplina: q.disciplina, total: l.total, parcial: l.notaFinal === null, abaixo: l.abaixo, situacao: l.situacao }] : [];
+        }),
+      });
+    }
+    return this.gerador.gerar(montarHistorico(await this.identificacao(alunoId, matriculas[0].ano), anos, emissao()));
   }
 }

@@ -4,7 +4,7 @@ import { useAcao } from '../comum';
 
 interface Aluno { alunoId: number; nome: string }
 
-/** H05: boletim em PDF de um aluno ou da turma toda. */
+/** Documentos oficiais em PDF: boletim (H05) e histórico escolar (H07). */
 export function Boletim() {
   const [vinculos, setVinculos] = useState<Vinculo[]>([]);
   const [turmaId, setTurmaId] = useState<number | null>(null);
@@ -44,6 +44,14 @@ export function Boletim() {
     setGerando(false);
   }
 
+  async function gerarHistorico() {
+    setGerando(true);
+    const aluno = alunos.find((a) => String(a.alunoId) === alunoId);
+    await executar(() => baixar(`/documentos/historico?alunoId=${alunoId}`, `histórico - ${aluno?.nome}.pdf`),
+      'Histórico gerado. Confira os downloads do navegador.');
+    setGerando(false);
+  }
+
   return (
     <>
       <form onSubmit={(e) => { e.preventDefault(); void gerar(); }}>
@@ -61,8 +69,12 @@ export function Boletim() {
             {alunos.map((a) => <option key={a.alunoId} value={a.alunoId}>{a.nome}</option>)}
           </select>
         </label>
-        <button type="submit" disabled={!turmaId || gerando}>{gerando ? 'Gerando…' : 'Gerar boletim em PDF'}</button>
+        <div className="botoes">
+          <button type="submit" disabled={!turmaId || gerando}>{gerando ? 'Gerando…' : 'Gerar boletim'}</button>
+          <button type="button" disabled={!alunoId || gerando} onClick={() => void gerarHistorico()}>Gerar histórico escolar</button>
+        </div>
       </form>
+      <p className="dica">O boletim sai para um aluno ou para a turma toda. O histórico reúne todos os anos de um aluno: escolha o nome para habilitá-lo.</p>
       {mensagem}
     </>
   );

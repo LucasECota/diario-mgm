@@ -17,5 +17,9 @@ export function boletimRotas(servico: BoletimServico, { login, gestao, usuarioDe
     const pdf = await servico.gerarBoletim(usuarioDe(req), inteiro(req.query.turmaId, 'turma'), alunoId);
     res.type('application/pdf').attachment('boletim.pdf').send(pdf);
   });
+  rotas.get('/historico', login, gestao, async (req, res) => {
+    const pdf = await servico.gerarHistorico(usuarioDe(req), inteiro(req.query.alunoId, 'aluno'));
+    res.type('application/pdf').attachment('historico.pdf').send(pdf);
+  });
   return rotas;
 }

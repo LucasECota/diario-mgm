@@ -21,7 +21,7 @@ export function Notas({ usuario }: { usuario: Usuario }) {
         <button aria-pressed={visao === 'disciplina'} onClick={() => setVisao('disciplina')}>Por disciplina</button>
         <button aria-pressed={visao === 'ano'} onClick={() => setVisao('ano')}>Ano todo</button>
         {usuario.papel === 'gestao' && (
-          <button aria-pressed={visao === 'boletim'} onClick={() => setVisao('boletim')}>Boletim em PDF</button>
+          <button aria-pressed={visao === 'boletim'} onClick={() => setVisao('boletim')}>Boletim e histórico</button>
         )}
       </div>
       {visao === 'disciplina' && <PorDisciplina usuario={usuario} />}
