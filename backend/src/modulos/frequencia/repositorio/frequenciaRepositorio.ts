@@ -50,6 +50,16 @@ export class FrequenciaRepositorio {
       .merge(['presente']);
   }
 
+  async temPresencas(alunoId: number, trx: unknown): Promise<boolean> {
+    return Boolean(await (trx as Knex)('presencas').where({ aluno_id: alunoId }).first('aula_id'));
+  }
+
+  async temAulas(filtro: { turmaId: number } | { disciplinaId: number } | { professorId: number }, trx: unknown): Promise<boolean> {
+    const onde = 'turmaId' in filtro ? { turma_id: filtro.turmaId }
+      : 'disciplinaId' in filtro ? { disciplina_id: filtro.disciplinaId } : { professor_id: filtro.professorId };
+    return Boolean(await (trx as Knex)('aulas').where(onde).first('id'));
+  }
+
   presencasDoAluno(alunoId: number, ano: number): Promise<RegistroPresenca[]> {
     return this.db('presencas as p').join('aulas as a', 'a.id', 'p.aula_id')
       .where('p.aluno_id', alunoId)

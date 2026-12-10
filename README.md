@@ -27,7 +27,7 @@ docker compose up --build
 
 - Interface: <http://localhost:8080>
 - API: <http://localhost:3000> (`GET /saude`; as demais rotas exigem login em `POST /acesso/login`)
-- Primeiro acesso: `GESTAO_LOGIN` e `GESTAO_SENHA` do `.env` (padrão em `.env.example`; troque fora do desenvolvimento). A coordenação cria as contas dos professores; ao cadastrar um professor, o login e a senha (mínimo de 6 caracteres) são criados junto.
+- Primeiro acesso: `GESTAO_LOGIN` e `GESTAO_SENHA` do `.env` (padrão em `.env.example`; troque fora do desenvolvimento). A coordenação cadastra professores e coordenadores na página **Equipe**; ao cadastrar um professor, o login e a senha (mínimo de 6 caracteres) são criados junto.
 - PostgreSQL: `localhost:5433` (usuário e senha em `.env.example`)
 
 As migrations rodam sozinhas na subida da API.

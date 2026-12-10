@@ -1,9 +1,9 @@
-// Campos e validação dos cadastros da H01. Nada é apagado: os registros são inativados.
+// Campos e validação dos cadastros da H01. Registro com histórico não é apagado, só inativado.
 import { ErroValidacao } from '../../../erros';
 import { data, inteiro, objeto, texto } from '../../../validacao';
 import { validarNovoAluno } from './aluno';
 
-export const TURNOS = ['manha', 'tarde', 'noite'] as const;
+export const TURNOS = ['manha', 'tarde'] as const;
 
 type Dados = Record<string, string | number | null>;
 
@@ -31,7 +31,10 @@ export const ENTIDADES = {
     const o = objeto(e);
     const turno = TURNOS.find((t) => t === o.turno);
     if (!turno) throw new ErroValidacao(`O turno deve ser um de: ${TURNOS.join(', ')}.`);
-    return { nome: texto(o.nome, 'nome', 60), ano: inteiro(o.ano, 'ano letivo', 2000, 2100), turno };
+    const dados: Dados = { nome: texto(o.nome, 'nome', 60), ano: inteiro(o.ano, 'ano letivo', 2000, 2100), turno };
+    // A sala é opcional: omitida, a edição mantém a atual; nula ou vazia, a turma fica sem sala.
+    if (o.salaId !== undefined) dados.sala_id = opcional(o.salaId, (v) => inteiro(v, 'sala'));
+    return dados;
   },
   disciplinas: (e: unknown): Dados => ({ nome: texto(objeto(e).nome, 'nome', 100) }),
   salas: (e: unknown): Dados => {

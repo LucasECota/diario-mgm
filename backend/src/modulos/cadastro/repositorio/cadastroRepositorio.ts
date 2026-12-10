@@ -68,6 +68,13 @@ export class CadastroRepositorio {
     return (await this.db(entidade).where({ id }).update(dados)) > 0;
   }
 
+  /** Turma ativa que ocupa a sala naquele ano letivo e turno, sem contar a própria turma. */
+  async turmaNaSala(salaId: number, ano: number, turno: string, excetoId?: number): Promise<{ nome: string } | undefined> {
+    const consulta = this.db('turmas').where({ sala_id: salaId, ano, turno, ativo: true });
+    if (excetoId !== undefined) consulta.whereNot('id', excetoId);
+    return consulta.first('nome');
+  }
+
   async matriculaDoAno(alunoId: number, ano: number) {
     return this.db('matriculas').where({ aluno_id: alunoId, ano }).first();
   }
@@ -97,7 +104,8 @@ export class CadastroRepositorio {
     return this.db('professores').where({ usuario_id: usuarioId, ativo: true }).first('id');
   }
 
-  async listarVinculos(filtro: { professorId?: number }): Promise<Vinculo[]> {
+  /** Com somenteAnoAtual, só as turmas do ano letivo mais recente. */
+  async listarVinculos(filtro: { professorId?: number; somenteAnoAtual?: boolean }): Promise<Vinculo[]> {
     const consulta = this.db('vinculos as v')
       .join('turmas as t', 't.id', 'v.turma_id')
       .join('disciplinas as d', 'd.id', 'v.disciplina_id')
@@ -107,7 +115,17 @@ export class CadastroRepositorio {
         't.nome as turma', 't.ano', 'd.nome as disciplina', 'p.nome as professor')
       .orderBy([{ column: 't.ano', order: 'desc' }, { column: 't.nome' }, { column: 'd.nome' }]);
     if (filtro.professorId !== undefined) consulta.where('v.professor_id', filtro.professorId);
+    if (filtro.somenteAnoAtual) consulta.where('t.ano', this.db('turmas').max('ano'));
     return consulta;
+  }
+
+  /** Turmas daquele ano letivo em que o professor tem vínculo ativo, sem repetição. */
+  async turmasDoProfessor(professorId: number, ano: number): Promise<number[]> {
+    const linhas = await this.db('vinculos as v')
+      .join('turmas as t', 't.id', 'v.turma_id')
+      .where({ 'v.professor_id': professorId, 'v.ativo': true, 't.ano': ano })
+      .distinct('v.turma_id as turmaId');
+    return linhas.map((l) => l.turmaId as number);
   }
 
   async vinculoAtivo(turmaId: number, disciplinaId: number): Promise<{ id: number; professorId: number } | undefined> {
@@ -125,6 +143,47 @@ export class CadastroRepositorio {
 
   async inativarVinculo(id: number): Promise<boolean> {
     return (await this.db('vinculos').where({ id }).update({ ativo: false })) > 0;
+  }
+
+  // ---------- Exclusão de cadastro feito por engano (sempre dentro de uma transação) ----------
+
+  /** Trava a linha até o fim da transação: nada novo passa a apontar para ela nesse meio tempo. */
+  async bloquear(entidade: Entidade, id: number, trx: unknown): Promise<Registro | undefined> {
+    const linha = await (trx as Knex)(entidade).where({ id }).forUpdate().first();
+    return linha && camel(linha);
+  }
+
+  async contarMatriculas(filtro: { alunoId: number } | { turmaId: number }, trx: unknown): Promise<number> {
+    const onde = 'alunoId' in filtro ? { aluno_id: filtro.alunoId } : { turma_id: filtro.turmaId };
+    return (await (trx as Knex)('matriculas').where(onde).select('id')).length;
+  }
+
+  /** Professores que a lecionam e vínculos com turmas, mesmo os já inativados. */
+  async disciplinaEmUso(id: number, trx: unknown): Promise<boolean> {
+    const db = trx as Knex;
+    return Boolean((await db('professores').where({ disciplina_id: id }).first('id'))
+      ?? (await db('vinculos').where({ disciplina_id: id }).first('id')));
+  }
+
+  async salaEmUso(id: number, trx: unknown): Promise<boolean> {
+    return Boolean(await (trx as Knex)('turmas').where({ sala_id: id }).first('id'));
+  }
+
+  async contaDeProfessor(usuarioId: number, trx: unknown): Promise<boolean> {
+    return Boolean(await (trx as Knex)('professores').where({ usuario_id: usuarioId }).first('id'));
+  }
+
+  async excluirMatriculas(alunoId: number, trx: unknown): Promise<void> {
+    await (trx as Knex)('matriculas').where({ aluno_id: alunoId }).delete();
+  }
+
+  async excluirVinculos(filtro: { turmaId: number } | { professorId: number }, trx: unknown): Promise<void> {
+    const onde = 'turmaId' in filtro ? { turma_id: filtro.turmaId } : { professor_id: filtro.professorId };
+    await (trx as Knex)('vinculos').where(onde).delete();
+  }
+
+  async excluir(entidade: Entidade, id: number, trx: unknown): Promise<void> {
+    await (trx as Knex)(entidade).where({ id }).delete();
   }
 }
 

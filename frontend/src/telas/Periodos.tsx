@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, type Usuario } from '../api';
 import { Selo, useAcao } from '../comum';
 import { useFiltro } from '../filtro';
+import { Icone } from '../icones';
 
 interface Periodo { bimestre: number; fechado: boolean }
 interface Liberacao {
@@ -40,11 +41,11 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
             <span>{p.bimestre}º bimestre</span>
             <Selo texto={p.fechado ? 'fechado' : 'aberto'} />
             {gestao && (
-              <button className="pequeno" onClick={() => {
+              <button className={`pequeno ${p.fechado ? 'positivo' : 'alerta'}`} onClick={() => {
                 const pergunta = p.fechado ? 'Reabrir' : 'Fechar';
                 if (window.confirm(`${pergunta} o ${p.bimestre}º bimestre de ${ano}?`)) void agir('/historico/periodos', 'PUT', { ano, bimestre: p.bimestre, fechado: !p.fechado });
               }}>
-                {p.fechado ? 'Reabrir' : 'Fechar'}
+                <Icone nome={p.fechado ? 'reabrir' : 'fechar'} />{p.fechado ? 'Reabrir' : 'Fechar'}
               </button>
             )}
           </li>
@@ -65,12 +66,12 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
                 if (window.confirm(`Remover este pedido da lista?${aviso}`)) {
                   void agir(`/historico/liberacoes/${l.id}/remover`, 'PATCH', {});
                 }
-              }}>Remover</button>
+              }}><Icone nome="remover" />Remover</button>
             )}
             {gestao && l.situacao === 'pendente' && (
               <>
-                <button className="pequeno" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: true })}>Aprovar</button>
-                <button className="pequeno perigo" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: false })}>Recusar</button>
+                <button className="pequeno positivo" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: true })}><Icone nome="aprovar" />Aprovar</button>
+                <button className="pequeno perigo" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: false })}><Icone nome="cancelar" />Recusar</button>
               </>
             )}
           </li>

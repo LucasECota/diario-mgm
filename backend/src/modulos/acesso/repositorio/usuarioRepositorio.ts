@@ -37,4 +37,14 @@ export class UsuarioRepositorio {
   async definirAtivo(id: number, ativo: boolean): Promise<boolean> {
     return (await this.db('usuarios').where({ id }).update({ ativo })) > 0;
   }
+
+  /** Busca a conta travando a linha até o fim da transação. */
+  async bloquear(id: number, trx: unknown): Promise<UsuarioComSenha | undefined> {
+    const l = await (trx as Knex)('usuarios').where({ id }).forUpdate().first();
+    return l && paraUsuario(l);
+  }
+
+  async excluir(id: number, trx: unknown): Promise<void> {
+    await (trx as Knex)('usuarios').where({ id }).delete();
+  }
 }

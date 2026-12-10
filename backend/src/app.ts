@@ -18,7 +18,9 @@ import { FrequenciaRepositorio } from './modulos/frequencia/repositorio/frequenc
 import { frequenciaRotas } from './modulos/frequencia/rotas/frequenciaRotas';
 import { FrequenciaServico } from './modulos/frequencia/servicos/frequenciaServico';
 import { HistoricoRepositorio } from './modulos/historico-auditoria/repositorio/historicoRepositorio';
+import { exclusaoRotas } from './modulos/historico-auditoria/rotas/exclusaoRotas';
 import { historicoRotas } from './modulos/historico-auditoria/rotas/historicoRotas';
+import { ExclusaoServico } from './modulos/historico-auditoria/servicos/exclusaoServico';
 import { HistoricoServico } from './modulos/historico-auditoria/servicos/historicoServico';
 
 // Violações de restrição do PostgreSQL (corridas entre requisições).
@@ -36,7 +38,9 @@ const tratarErros: ErrorRequestHandler = (erro, _req, res, _next) => {
     res.status(400).json({ erro: 'JSON inválido.' });
     return;
   }
-  const doBanco = ERROS_DO_BANCO[erro?.code];
+  const doBanco = erro?.constraint === 'turmas_sala_ocupada'
+    ? ([409, 'Essa sala acabou de ser ocupada por outra turma. Escolha outra sala.'] as const)
+    : ERROS_DO_BANCO[erro?.code];
   if (doBanco) {
     res.status(doBanco[0]).json({ erro: doBanco[1] });
     return;
@@ -58,10 +62,16 @@ export function criarApp(db: Knex, acesso: AcessoServico = criarAcesso(db)): exp
   });
 
   const login = exigirLogin(acesso);
-  const cadastro = new CadastroServico(new CadastroRepositorio(db), acesso);
-  const historico = new HistoricoServico(new HistoricoRepositorio(db), cadastro);
-  const frequencia = new FrequenciaServico(new FrequenciaRepositorio(db), cadastro, historico);
-  const avaliacao = new AvaliacaoServico(new NotaRepositorio(db), cadastro, frequencia, historico);
+  const cadastros = new CadastroRepositorio(db);
+  const registrosDeAula = new FrequenciaRepositorio(db);
+  const registrosDeNota = new NotaRepositorio(db);
+  const historicos = new HistoricoRepositorio(db);
+  const cadastro = new CadastroServico(cadastros, acesso);
+  const historico = new HistoricoServico(historicos, cadastro);
+  const frequencia = new FrequenciaServico(registrosDeAula, cadastro, historico);
+  const avaliacao = new AvaliacaoServico(registrosDeNota, cadastro, frequencia, historico);
+  const exclusao = new ExclusaoServico(historicos, cadastros, registrosDeNota, registrosDeAula,
+    new UsuarioRepositorio(db), process.env.GESTAO_LOGIN?.toLowerCase());
 
   const boletim = new BoletimServico(cadastro, avaliacao, frequencia, new GeradorPdfMake());
   const guardas = { login, gestao: exigirPapel('gestao'), usuarioDe };
@@ -71,6 +81,7 @@ export function criarApp(db: Knex, acesso: AcessoServico = criarAcesso(db)): exp
   app.use('/chamadas', frequenciaRotas(frequencia, login));
   app.use('/notas', avaliacaoRotas(avaliacao, login));
   app.use('/historico', historicoRotas(historico, guardas));
+  app.use('/', exclusaoRotas(exclusao, guardas));
   app.use('/', cadastroRotas(cadastro, login)); // por último: tem a rota genérica /:entidade
 
   app.use(tratarErros);

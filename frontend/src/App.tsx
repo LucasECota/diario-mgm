@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { api, definirToken, temToken, type Usuario } from './api';
 import { useAcao, valores } from './comum';
 import { Icone, type NomeIcone } from './icones';
-import { Cadastros, Contas, Organizacao } from './telas/Cadastros';
+import { Cadastros } from './telas/Cadastros';
 import { Chamada } from './telas/Chamada';
+import { Equipe } from './telas/Equipe';
 import { Notas } from './telas/Notas';
 import { Perfil } from './telas/Perfil';
 import { Periodos } from './telas/Periodos';
@@ -48,7 +49,7 @@ function Entrada({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
             </div>
           </div>
           {mensagem}
-          <button type="submit" disabled={entrando}>{entrando ? 'Entrando…' : 'Entrar'}</button>
+          <button type="submit" disabled={entrando}><Icone nome="entrar" />{entrando ? 'Entrando…' : 'Entrar'}</button>
           <p className="dica">Esqueceu a senha? Procure a coordenação.</p>
         </form>
       </main>
@@ -59,9 +60,8 @@ function Entrada({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
 interface Secao { nome: string; icone: NomeIcone; descricao: string; gestao?: boolean }
 
 const SECOES: Secao[] = [
-  { nome: 'Cadastros', icone: 'cadastros', descricao: 'Alunos, professores, turmas, disciplinas e salas.', gestao: true },
-  { nome: 'Matrículas e vínculos', icone: 'vinculos', descricao: 'Coloque cada aluno em uma turma e defina o professor de cada disciplina.', gestao: true },
-  { nome: 'Contas', icone: 'contas', descricao: 'Quem pode entrar no sistema e com qual perfil.', gestao: true },
+  { nome: 'Cadastros', icone: 'cadastros', descricao: 'Alunos, turmas, disciplinas e salas.', gestao: true },
+  { nome: 'Equipe', icone: 'equipe', descricao: 'Professores e coordenação: cadastre pessoas, defina as turmas de cada professor e controle quem entra no sistema.', gestao: true },
   { nome: 'Chamada', icone: 'chamada', descricao: 'Registre a presença de cada aula e consulte chamadas anteriores.' },
   { nome: 'Notas', icone: 'notas', descricao: 'Lance notas e acompanhe a situação dos alunos.' },
   { nome: 'Períodos', icone: 'periodos', descricao: 'Bimestres abertos, fechados e pedidos de liberação.' },
@@ -133,8 +133,7 @@ export function App() {
           <p>{atual.descricao}</p>
         </div>
         {atual.nome === 'Cadastros' && <Cadastros />}
-        {atual.nome === 'Matrículas e vínculos' && <Organizacao />}
-        {atual.nome === 'Contas' && <Contas />}
+        {atual.nome === 'Equipe' && <Equipe usuario={usuario} />}
         {atual.nome === 'Chamada' && <Chamada usuario={usuario} />}
         {atual.nome === 'Notas' && <Notas usuario={usuario} />}
         {atual.nome === 'Períodos' && <Periodos usuario={usuario} />}

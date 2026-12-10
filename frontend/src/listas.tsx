@@ -62,6 +62,9 @@ export function Categorias({ rotulo, opcoes, atual, aoEscolher }: {
   );
 }
 
+export const situacaoDe = (r: { ativo: boolean }) => (r.ativo ? 'ativo' : 'inativo');
+export const ATIVOS: [string, string][] = [['ativo', 'Ativos'], ['inativo', 'Inativos']];
+
 /** Lista suspensa para filtrar por situação; o valor vazio mostra todas. */
 export function FiltroSituacao({ valor, opcoes, aoEscolher }: {
   valor: string; opcoes: [string, string][]; aoEscolher: (valor: string) => void;
@@ -76,6 +79,9 @@ export function FiltroSituacao({ valor, opcoes, aoEscolher }: {
     </label>
   );
 }
+
+/** O ano letivo atual é o mais recente entre as turmas (0 se não há turma). */
+export const anoLetivoAtual = (turmas: object[]) => Math.max(0, ...turmas.map((t) => Number((t as { ano: unknown }).ano)));
 
 export interface TurmaDaLista { id: number; nome: string; ano: number }
 

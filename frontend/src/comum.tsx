@@ -33,7 +33,7 @@ export function useVinculos() {
   const [turmaId, setTurmaId] = useState<number | null>(null);
   const [escolhido, setEscolhido] = useState<number | null>(null);
   useEffect(() => {
-    api<Vinculo[]>('GET', '/vinculos').then(setVinculos).catch(() => setVinculos([]));
+    api<Vinculo[]>('GET', '/vinculos?atual=1').then(setVinculos).catch(() => setVinculos([]));
   }, []);
   const atual = vinculos.find((v) => v.id === escolhido) ?? null;
   const daTurma = vinculos.filter((v) => v.turmaId === turmaId);

@@ -14,8 +14,9 @@ export function cadastroRotas(servico: CadastroServico, login: RequestHandler): 
   const rotas = Router();
   const gestao = exigirPapel('gestao');
 
+  // Com ?atual=1, só os vínculos do ano letivo atual (o que as telas mostram).
   rotas.get('/vinculos', login, async (req, res) => {
-    res.json(await servico.vinculosDe(usuarioDe(req)));
+    res.json(await servico.vinculosDe(usuarioDe(req), req.query.atual === '1'));
   });
   rotas.post('/vinculos', login, gestao, async (req, res) => {
     res.status(201).json(await servico.vincular(req.body));

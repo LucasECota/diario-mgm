@@ -47,7 +47,7 @@ export function AnoTodo() {
   }, 'nome');
 
   useEffect(() => {
-    void executar(async () => setVinculos(await api<Vinculo[]>('GET', '/vinculos')));
+    void executar(async () => setVinculos(await api<Vinculo[]>('GET', '/vinculos?atual=1')));
   }, [executar]);
 
 
