@@ -254,3 +254,7 @@ fieldset .filtro { margin: 0 0.5rem 0.5rem; }
 .perfil dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-suave); }
 .perfil dd { margin: 0.15rem 0 0; font-weight: 700; }
 details summary { cursor: pointer; font-weight: 700; color: var(--azul-900); }
+
+/* Enquanto confere a sessão salva. Só aparece se demorar, para não piscar. */
+.carregando { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; color: var(--texto-suave); animation: surgir 0.2s ease 0.3s both; }
+@keyframes surgir { from { opacity: 0; } to { opacity: 1; } }

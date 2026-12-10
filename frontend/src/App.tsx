@@ -65,9 +65,25 @@ export function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [aba, setAba] = useState('');
 
+  // Com uma sessão salva, espera a confirmação antes de decidir a tela: evita o login piscar ao recarregar.
+  const [verificando, setVerificando] = useState(temToken);
+
   useEffect(() => {
-    if (temToken()) api<Usuario>('GET', '/acesso/eu').then(setUsuario).catch(() => definirToken(null));
+    if (!temToken()) return;
+    api<Usuario>('GET', '/acesso/eu')
+      .then(setUsuario)
+      .catch(() => definirToken(null))
+      .finally(() => setVerificando(false));
   }, []);
+
+  if (verificando) {
+    return (
+      <div className="carregando" role="status">
+        <img src="/brasao.png" alt="" width={72} height={72} />
+        <span>Carregando…</span>
+      </div>
+    );
+  }
 
   if (!usuario) return <Entrada aoEntrar={(u) => { setAba(''); setUsuario(u); }} />;
 
