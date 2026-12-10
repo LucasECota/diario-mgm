@@ -36,8 +36,17 @@ function Entrada({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
             <p className="dica">Entre para acessar o diário escolar.</p>
           </div>
           <label>Login<input name="login" required autoComplete="username" autoFocus /></label>
-          <label>Senha<input name="senha" type={mostrar ? 'text' : 'password'} required autoComplete="current-password" /></label>
-          <label className="marca"><input type="checkbox" checked={mostrar} onChange={(e) => setMostrar(e.target.checked)} />Mostrar senha</label>
+          {/* O botão do olho fica fora do <label>, para o clique nele não ser repassado ao campo */}
+          <div className="campo-senha">
+            <label htmlFor="senha">Senha</label>
+            <div>
+              <input id="senha" name="senha" type={mostrar ? 'text' : 'password'} required autoComplete="current-password" />
+              <button type="button" className="olho" aria-label={mostrar ? 'Ocultar senha' : 'Mostrar senha'}
+                title={mostrar ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={mostrar} onClick={() => setMostrar(!mostrar)}>
+                <Icone nome={mostrar ? 'olhoCortado' : 'olho'} />
+              </button>
+            </div>
+          </div>
           {mensagem}
           <button type="submit" disabled={entrando}>{entrando ? 'Entrando…' : 'Entrar'}</button>
           <p className="dica">Esqueceu a senha? Procure a coordenação.</p>

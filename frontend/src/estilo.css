@@ -122,7 +122,17 @@ form.entrada { width: 100%; max-width: 25rem; padding: 2rem; }
 form.entrada h1 { margin: 0; font-size: 1.75rem; }
 form.entrada p { margin: 0.15rem 0 0; }
 form.entrada button { width: 100%; }
-form.entrada label.marca { min-height: 0; padding: 0; width: auto; background: none; }
+/* Senha: o botão do olho fica dentro do campo, à direita, sem cobrir o texto digitado */
+.campo-senha { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.925rem; font-weight: 600; }
+.campo-senha > div { position: relative; }
+.campo-senha input { padding-right: 3.25rem; }
+.campo-senha input::-ms-reveal { display: none; } /* o Edge já tem um olho próprio */
+form.entrada button.olho {
+  position: absolute; top: 0; bottom: 0; right: 0; width: 2.75rem; min-height: 0; padding: 0;
+  background: transparent; border-color: transparent; color: var(--texto-suave);
+}
+form.entrada button.olho:hover { background: var(--azul-50); color: var(--azul-800); }
+form.entrada button.olho:focus-visible { outline-offset: -3px; }
 
 /* ---------- Formulários ---------- */
 form, .cartao {
