@@ -11,6 +11,9 @@ import { AvaliacaoServico } from './modulos/avaliacao/servicos/avaliacaoServico'
 import { CadastroRepositorio } from './modulos/cadastro/repositorio/cadastroRepositorio';
 import { cadastroRotas } from './modulos/cadastro/rotas/cadastroRotas';
 import { CadastroServico } from './modulos/cadastro/servicos/cadastroServico';
+import { boletimRotas } from './modulos/documentos/rotas/boletimRotas';
+import { BoletimServico } from './modulos/documentos/servicos/boletimServico';
+import { GeradorPdfMake } from './modulos/documentos/servicos/geradorPdfMake';
 import { FrequenciaRepositorio } from './modulos/frequencia/repositorio/frequenciaRepositorio';
 import { frequenciaRotas } from './modulos/frequencia/rotas/frequenciaRotas';
 import { FrequenciaServico } from './modulos/frequencia/servicos/frequenciaServico';
@@ -60,10 +63,14 @@ export function criarApp(db: Knex, acesso: AcessoServico = criarAcesso(db)): exp
   const frequencia = new FrequenciaServico(new FrequenciaRepositorio(db), cadastro, historico);
   const avaliacao = new AvaliacaoServico(new NotaRepositorio(db), cadastro, frequencia, historico);
 
+  const boletim = new BoletimServico(cadastro, avaliacao, new GeradorPdfMake());
+  const guardas = { login, gestao: exigirPapel('gestao'), usuarioDe };
+
   app.use('/acesso', acessoRotas(acesso));
+  app.use('/documentos', boletimRotas(boletim, guardas));
   app.use('/chamadas', frequenciaRotas(frequencia, login));
   app.use('/notas', avaliacaoRotas(avaliacao, login));
-  app.use('/historico', historicoRotas(historico, { login, gestao: exigirPapel('gestao'), usuarioDe }));
+  app.use('/historico', historicoRotas(historico, guardas));
   app.use('/', cadastroRotas(cadastro, login)); // por último: tem a rota genérica /:entidade
 
   app.use(tratarErros);

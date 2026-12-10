@@ -31,3 +31,18 @@ export async function api<T = void>(metodo: string, caminho: string, corpo?: unk
   }
   return dados as T;
 }
+
+/** Baixa um arquivo protegido por login (o navegador não envia o token em um link comum). */
+export async function baixar(caminho: string, nomeDoArquivo: string): Promise<void> {
+  const resposta = await fetch(`/api${caminho}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!resposta.ok) {
+    const dados = (await resposta.json().catch(() => undefined)) as { erro?: string } | undefined;
+    throw new Error(dados?.erro ?? `Falha na requisição (${resposta.status}).`);
+  }
+  const endereco = URL.createObjectURL(await resposta.blob());
+  const link = document.createElement('a');
+  link.href = endereco;
+  link.download = nomeDoArquivo;
+  link.click();
+  URL.revokeObjectURL(endereco);
+}
