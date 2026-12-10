@@ -44,6 +44,15 @@ export class CadastroRepositorio {
     await this.db('matriculas').insert({ aluno_id: alunoId, turma_id: turmaId, ano });
   }
 
+  /** Turmas em que o aluno esteve, da mais antiga à atual (RN07). */
+  async matriculasDoAluno(alunoId: number): Promise<{ turmaId: number; turma: string; ano: number }[]> {
+    return this.db('matriculas as m')
+      .join('turmas as t', 't.id', 'm.turma_id')
+      .where('m.aluno_id', alunoId)
+      .select('t.id as turmaId', 't.nome as turma', 'm.ano')
+      .orderBy('m.ano');
+  }
+
   async alunosDaTurma(turmaId: number): Promise<{ id: number; nome: string }[]> {
     return this.db('matriculas as m')
       .join('alunos as a', 'a.id', 'm.aluno_id')
@@ -64,7 +73,7 @@ export class CadastroRepositorio {
       .where('v.ativo', true)
       .select('v.id', 'v.turma_id as turmaId', 'v.disciplina_id as disciplinaId', 'v.professor_id as professorId',
         't.nome as turma', 't.ano', 'd.nome as disciplina', 'p.nome as professor')
-      .orderBy(['t.nome', 'd.nome']);
+      .orderBy([{ column: 't.ano', order: 'desc' }, { column: 't.nome' }, { column: 'd.nome' }]);
     if (filtro.professorId !== undefined) consulta.where('v.professor_id', filtro.professorId);
     return consulta;
   }

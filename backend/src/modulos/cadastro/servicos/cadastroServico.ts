@@ -73,6 +73,10 @@ export class CadastroServico {
     return this.repositorio.alunosDaTurma(turmaId);
   }
 
+  matriculasDoAluno(alunoId: number) {
+    return this.repositorio.matriculasDoAluno(alunoId);
+  }
+
   async vincular(entrada: unknown) {
     const e = objeto(entrada);
     const turma = await this.buscarAtivo('turmas', inteiro(e.turmaId, 'turma'));

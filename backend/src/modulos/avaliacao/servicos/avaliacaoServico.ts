@@ -5,7 +5,7 @@ import type { Usuario } from '../../acesso/dominio/usuario';
 import type { CadastroServico } from '../../cadastro/servicos/cadastroServico';
 import type { FrequenciaServico } from '../../frequencia/servicos/frequenciaServico';
 import type { HistoricoServico } from '../../historico-auditoria/servicos/historicoServico';
-import { BIMESTRES, notaDoBimestre, notaFinal, situacao, validarLancamento } from '../dominio/regras';
+import { BIMESTRES, bimestreAbaixo, notaDoBimestre, notaFinal, situacao, totalDoAno, validarLancamento } from '../dominio/regras';
 import type { NotaRepositorio } from '../repositorio/notaRepositorio';
 
 const comoTexto = (n: number | null | undefined) => (n === null || n === undefined ? null : String(n));
@@ -56,12 +56,16 @@ export class AvaliacaoServico {
     return Promise.all(alunos.map(async (aluno) => {
       const bimestres = gravadas
         .filter((n) => n.alunoId === aluno.id)
-        .map((n) => ({ bimestre: n.bimestre, nota: n.nota, recuperacao: n.recuperacao, valida: notaDoBimestre(n) }));
+        .map((n) => {
+          const valida = notaDoBimestre(n);
+          return { bimestre: n.bimestre, nota: n.nota, recuperacao: n.recuperacao, valida, abaixo: bimestreAbaixo(valida) };
+        });
       const final = notaFinal(bimestres.map((b) => b.valida));
       const frequencia = await this.frequencia.frequenciaDoAluno(aluno.id, ano);
       return {
         alunoId: aluno.id, nome: aluno.nome, bimestres, notaFinal: final, frequencia,
         situacao: situacao(final, frequencia.atingeMinimo),
+        ...totalDoAno(bimestres.map((b) => b.valida)),
       };
     }));
   }

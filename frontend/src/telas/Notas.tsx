@@ -3,6 +3,7 @@ import { api, type Usuario } from '../api';
 import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia, useVinculos, valores } from '../comum';
 import { useFiltro } from '../filtro';
 import { AnoTodo } from './AnoTodo';
+import { Boletim } from './Boletim';
 
 interface Bimestre { bimestre: number; nota: number; recuperacao: number | null; valida: number }
 interface Linha {
@@ -13,14 +14,19 @@ interface Linha {
 const numero = (v: string) => (v === '' ? null : Number(v.replace(',', '.')));
 
 export function Notas({ usuario }: { usuario: Usuario }) {
-  const [visao, setVisao] = useState<'disciplina' | 'ano'>('disciplina');
+  const [visao, setVisao] = useState<'disciplina' | 'ano' | 'boletim'>('disciplina');
   return (
     <>
       <div className="sub" role="group" aria-label="Visão das notas">
         <button aria-pressed={visao === 'disciplina'} onClick={() => setVisao('disciplina')}>Por disciplina</button>
         <button aria-pressed={visao === 'ano'} onClick={() => setVisao('ano')}>Ano todo</button>
+        {usuario.papel === 'gestao' && (
+          <button aria-pressed={visao === 'boletim'} onClick={() => setVisao('boletim')}>Boletim e histórico</button>
+        )}
       </div>
-      {visao === 'ano' ? <AnoTodo /> : <PorDisciplina usuario={usuario} />}
+      {visao === 'disciplina' && <PorDisciplina usuario={usuario} />}
+      {visao === 'ano' && <AnoTodo />}
+      {visao === 'boletim' && <Boletim />}
     </>
   );
 }
