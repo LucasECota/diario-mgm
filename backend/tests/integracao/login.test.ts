@@ -104,7 +104,7 @@ describe('login e permissões', () => {
     ['patch', '/acesso/usuarios/1'],
     ['delete', '/acesso/usuarios/1'],
     ['put', '/historico/periodos'],
-    ['patch', '/historico/liberacoes/1'],
+    ['patch', '/notas/liberacoes/1'],
     ['patch', '/historico/liberacoes/1/remover'],
     ['get', '/historico/auditoria?tabela=notas&registro=1'],
     ['get', '/documentos/boletim?turmaId=1'],
@@ -130,7 +130,8 @@ describe('login e permissões', () => {
       minha.professor.post('/chamadas').send({
         ...chave, data: '2025-03-10', aula: 1, presencas: alheia.alunos.map((alunoId) => ({ alunoId, presente: true })),
       }),
-      minha.professor.post('/historico/liberacoes').send({ ...chave, bimestre: 1, motivo: 'teste' }),
+      minha.professor.post('/notas/liberacoes')
+        .send({ ...chave, alunoId: alheia.alunos[0], bimestre: 1, nota: 20, justificativa: 'teste' }),
     ]);
     expect(respostas.map((r) => r.status)).toEqual([403, 403, 403, 403, 403, 403]);
     expect(await c.dono('notas').where({ turma_id: chave.turmaId })).toEqual([]);

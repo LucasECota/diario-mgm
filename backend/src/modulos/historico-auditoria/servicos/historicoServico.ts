@@ -3,9 +3,11 @@ import { ErroConflito, ErroNaoEncontrado, ErroPermissao, ErroValidacao } from '.
 import { inteiro, objeto, texto } from '../../../validacao';
 import type { CadastroServico } from '../../cadastro/servicos/cadastroServico';
 import { BIMESTRES, liberacaoVale, type Alteracao } from '../dominio/periodo';
-import type { ChaveLiberacao, HistoricoRepositorio, Transacao } from '../repositorio/historicoRepositorio';
+import type {
+  ChaveLiberacao, Decisao, HistoricoRepositorio, NovoPedido, Pedido, Transacao,
+} from '../repositorio/historicoRepositorio';
 
-export type { Transacao };
+export type { Pedido, Transacao };
 
 /** O que este módulo precisa saber de quem está agindo (sem depender do módulo Acesso). */
 export interface Autor {
@@ -60,8 +62,9 @@ export class HistoricoServico {
   }
 
   /**
-   * RN06: em período fechado, toda alteração exige justificativa. O professor
-   * também precisa de liberação aprovada pela gestão e ainda válida.
+   * RN06: em período fechado, toda alteração exige justificativa. O professor não altera:
+   * ele envia um pedido, e a nota muda quando a gestão aceita. Só as liberações antigas,
+   * aprovadas e ainda no prazo, permitem que ele mesmo altere.
    * Devolve a justificativa a gravar na auditoria.
    */
   async exigirPodeAlterar(usuario: Autor, ano: number, chave: Omit<ChaveLiberacao, 'usuarioId'>,
@@ -71,38 +74,55 @@ export class HistoricoServico {
     if (usuario.papel !== 'gestao') {
       const liberacao = await this.repositorio.ultimaLiberacao({ ...chave, usuarioId: usuario.id });
       if (!liberacao || !liberacaoVale(liberacao.situacao, liberacao.decididaEm, this.agora())) {
-        throw new ErroPermissao('Período fechado: peça a liberação à coordenação.');
+        throw new ErroPermissao(
+          'Período fechado: marque “Pedir liberação (período fechado)” e escreva a justificativa para enviar o pedido à coordenação.',
+        );
       }
     }
     if (!informada) throw new ErroValidacao('Alterar um período fechado exige justificativa.');
     return informada;
   }
 
-  async solicitarLiberacao(usuario: Autor, entrada: unknown) {
-    const e = objeto(entrada);
-    const chave = {
-      usuarioId: usuario.id,
-      turmaId: inteiro(e.turmaId, 'turma'),
-      disciplinaId: inteiro(e.disciplinaId, 'disciplina'),
-      bimestre: inteiro(e.bimestre, 'bimestre', 1, BIMESTRES),
-    };
-    const motivo = texto(e.motivo, 'motivo', 500);
-    await this.cadastro.exigirAtuacao(usuario, chave.turmaId, chave.disciplinaId);
-    const turma = await this.cadastro.buscar('turmas', chave.turmaId);
-    if (!(await this.repositorio.periodoFechado(turma.ano as number, chave.bimestre))) {
-      throw new ErroConflito('Esse período está aberto; não precisa de liberação.');
+  /** Registra o pedido. Quem chama já conferiu a nota, a turma e o aluno. */
+  async abrirPedido(ano: number, pedido: NovoPedido) {
+    if (!(await this.repositorio.periodoFechado(ano, pedido.bimestre))) {
+      throw new ErroConflito('Esse período está aberto: salve a nota direto, sem pedir liberação.');
     }
-    if ((await this.repositorio.ultimaLiberacao(chave))?.situacao === 'pendente') {
-      throw new ErroConflito('Já existe um pedido pendente para essa turma, disciplina e bimestre.');
+    if (await this.repositorio.temPedidoPendente(pedido)) {
+      throw new ErroConflito('Já existe um pedido pendente para esse aluno, disciplina e bimestre.');
     }
-    return { id: await this.repositorio.inserirLiberacao(chave, motivo) };
+    return { id: await this.repositorio.inserirPedido(pedido) };
   }
 
+  async pedidoPendente(id: number, trx: Transacao): Promise<Pedido> {
+    const pedido = await this.repositorio.bloquearPedido(id, trx);
+    if (pedido?.situacao !== 'pendente') throw new ErroNaoEncontrado('Pedido inexistente ou já decidido.');
+    return pedido;
+  }
+
+  async registrarDecisao(usuario: Autor, id: number, decisao: Omit<Decisao, 'decididaPor' | 'quando'>, trx: Transacao) {
+    await this.repositorio.decidirPedido(id, { ...decisao, decididaPor: usuario.id, quando: this.agora() }, trx);
+    await this.registrarAlteracao([{
+      tabela: 'liberacoes', registroId: String(id), campo: 'situacao', valorAnterior: 'pendente',
+      valorNovo: decisao.situacao, autor: usuario.login, justificativa: decisao.motivoRecusa,
+    }], trx);
+  }
+
+  /** A gestão vê todos os pedidos; o professor, os dele. */
   liberacoes(usuario: Autor) {
-    return this.repositorio.listarLiberacoes(usuario.papel === 'gestao' ? undefined : usuario.id);
+    return this.repositorio.listarLiberacoes({ usuarioId: usuario.papel === 'gestao' ? undefined : usuario.id });
   }
 
-  /** Só sai da lista: uma liberação aprovada continua valendo até o fim do prazo. */
+  /** Respostas a pedidos do próprio usuário que ele ainda não viu. */
+  avisos(usuario: Autor) {
+    return this.repositorio.listarLiberacoes({ usuarioId: usuario.id, avisos: true });
+  }
+
+  async marcarAvisoLido(usuario: Autor, id: number) {
+    if (!(await this.repositorio.marcarAvisoLido(id, usuario.id))) throw new ErroNaoEncontrado('Aviso inexistente.');
+  }
+
+  /** Só sai da lista: uma liberação antiga aprovada continua valendo até o fim do prazo. */
   async removerLiberacao(usuario: Autor, id: number) {
     await this.transacao(async (trx) => {
       if (!(await this.repositorio.removerLiberacao(id, trx))) {
@@ -113,11 +133,5 @@ export class HistoricoServico {
         valorNovo: 'true', autor: usuario.login, justificativa: null,
       }], trx);
     });
-  }
-
-  async decidirLiberacao(usuario: Autor, id: number, aprovar: unknown) {
-    if (typeof aprovar !== 'boolean') throw new ErroValidacao('O campo aprovar deve ser verdadeiro ou falso.');
-    const ok = await this.repositorio.decidirLiberacao(id, aprovar ? 'aprovada' : 'recusada', usuario.id, this.agora());
-    if (!ok) throw new ErroNaoEncontrado('Pedido inexistente ou já decidido.');
   }
 }

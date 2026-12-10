@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, definirToken, temToken, type Usuario } from './api';
 import { useAcao, valores } from './comum';
 import { Icone, type NomeIcone } from './icones';
+import { Avisos, type Liberacao } from './liberacoes';
 import { Cadastros } from './telas/Cadastros';
 import { Chamada } from './telas/Chamada';
 import { Equipe } from './telas/Equipe';
@@ -76,6 +77,16 @@ export function App() {
 
   // Com uma sessão salva, espera a confirmação antes de decidir a tela: evita o login piscar ao recarregar.
   const [verificando, setVerificando] = useState(temToken);
+  // Respostas da coordenação ainda não vistas pelo professor: conferidas ao entrar e a cada troca de tela.
+  const [avisos, setAvisos] = useState<Liberacao[]>([]);
+
+  useEffect(() => {
+    if (usuario?.papel !== 'professor') {
+      setAvisos([]);
+      return;
+    }
+    api<Liberacao[]>('GET', '/notas/liberacoes/avisos').then(setAvisos).catch(() => {});
+  }, [usuario, aba]);
 
   useEffect(() => {
     if (!temToken()) return;
@@ -112,6 +123,9 @@ export function App() {
           {secoes.map((s) => (
             <button key={s.nome} aria-current={s === atual ? 'page' : undefined} onClick={() => setAba(s.nome)}>
               <Icone nome={s.icone} />{s.nome}
+              {s.nome === 'Períodos' && avisos.length > 0 && (
+                <span className="contador">{avisos.length}<span className="so-leitor"> respostas novas</span></span>
+              )}
             </button>
           ))}
         </nav>
@@ -132,6 +146,10 @@ export function App() {
           <h2>{atual.nome}</h2>
           <p>{atual.descricao}</p>
         </div>
+        <Avisos avisos={avisos} aoDispensar={(id) => {
+          setAvisos((lista) => lista.filter((a) => a.id !== id));
+          api('PATCH', `/historico/liberacoes/${id}/lida`).catch(() => {});
+        }} />
         {atual.nome === 'Cadastros' && <Cadastros />}
         {atual.nome === 'Equipe' && <Equipe usuario={usuario} />}
         {atual.nome === 'Chamada' && <Chamada usuario={usuario} />}

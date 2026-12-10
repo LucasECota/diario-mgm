@@ -4,11 +4,12 @@ import { inteiro, objeto } from '../../../validacao';
 import type { Usuario } from '../../acesso/dominio/usuario';
 import type { CadastroServico } from '../../cadastro/servicos/cadastroServico';
 import type { FrequenciaServico } from '../../frequencia/servicos/frequenciaServico';
-import type { HistoricoServico } from '../../historico-auditoria/servicos/historicoServico';
+import type { HistoricoServico, Transacao } from '../../historico-auditoria/servicos/historicoServico';
 import {
   BIMESTRES, bimestreAbaixo, notaDoBimestre, notaFinal, situacao, situacaoDaNota, situacaoNoAno, totalDoAno, validarLancamento,
+  type NotaBimestre,
 } from '../dominio/regras';
-import type { NotaRepositorio } from '../repositorio/notaRepositorio';
+import type { ChaveNota, NotaRepositorio } from '../repositorio/notaRepositorio';
 
 const comoTexto = (n: number | null | undefined) => (n === null || n === undefined ? null : String(n));
 
@@ -23,6 +24,13 @@ export class AvaliacaoServico {
   /** Professor lança só nas próprias turmas e disciplinas; a gestão, em todas. */
   async lancarNota(usuario: Usuario, entrada: unknown): Promise<void> {
     const e = objeto(entrada);
+    const { chave, nova, ano } = await this.lerLancamento(usuario, e);
+    const justificativa = await this.historico.exigirPodeAlterar(usuario, ano, chave, e.justificativa);
+    await this.historico.transacao((trx) => this.gravar(usuario, chave, nova, justificativa, trx));
+  }
+
+  /** Valida a nota informada e confere se o usuário atua na turma e se o aluno está nela. */
+  async lerLancamento(usuario: Usuario, e: Record<string, unknown>) {
     const chave = {
       alunoId: inteiro(e.alunoId, 'aluno'),
       turmaId: inteiro(e.turmaId, 'turma'),
@@ -32,21 +40,27 @@ export class AvaliacaoServico {
     const nova = validarLancamento(e.nota, e.recuperacao);
     await this.cadastro.exigirAtuacao(usuario, chave.turmaId, chave.disciplinaId);
     const turma = await this.cadastro.buscar('turmas', chave.turmaId);
-    const alunos = await this.cadastro.listarTurma(chave.turmaId);
-    if (!alunos.some((a) => a.id === chave.alunoId)) throw new ErroValidacao('O aluno não está matriculado nessa turma.');
-    const justificativa = await this.historico.exigirPodeAlterar(usuario, turma.ano as number, chave, e.justificativa);
+    await this.exigirMatriculado(chave);
+    return { chave, nova, ano: turma.ano as number };
+  }
 
-    await this.historico.transacao(async (trx) => {
-      const anterior = await this.repositorio.buscar(chave, trx);
-      const id = await this.repositorio.salvar(chave, nova, trx);
-      const alteracoes = (['nota', 'recuperacao'] as const)
-        .filter((campo) => (anterior?.[campo] ?? null) !== nova[campo])
-        .map((campo) => ({
-          tabela: 'notas', registroId: String(id), campo, valorAnterior: comoTexto(anterior?.[campo]),
-          valorNovo: comoTexto(nova[campo]), autor: usuario.login, justificativa,
-        }));
-      await this.historico.registrarAlteracao(alteracoes, trx);
-    });
+  async exigirMatriculado({ alunoId, turmaId }: ChaveNota): Promise<void> {
+    const alunos = await this.cadastro.listarTurma(turmaId);
+    if (!alunos.some((a) => a.id === alunoId)) throw new ErroValidacao('O aluno não está matriculado nessa turma.');
+  }
+
+  /** Grava a nota e a auditoria dentro da transação recebida. Devolve a nota que valia antes. */
+  async gravar(autor: Usuario, chave: ChaveNota, nova: NotaBimestre, justificativa: string | null, trx: Transacao) {
+    const anterior = await this.repositorio.buscar(chave, trx);
+    const id = await this.repositorio.salvar(chave, nova, trx);
+    const alteracoes = (['nota', 'recuperacao'] as const)
+      .filter((campo) => (anterior?.[campo] ?? null) !== nova[campo])
+      .map((campo) => ({
+        tabela: 'notas', registroId: String(id), campo, valorAnterior: comoTexto(anterior?.[campo]),
+        valorNovo: comoTexto(nova[campo]), autor: autor.login, justificativa,
+      }));
+    await this.historico.registrarAlteracao(alteracoes, trx);
+    return anterior;
   }
 
   async quadroDaTurma(usuario: Usuario, turmaId: number, disciplinaId: number) {

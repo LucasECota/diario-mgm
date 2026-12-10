@@ -8,6 +8,7 @@ import { AcessoServico } from './modulos/acesso/servicos/acessoServico';
 import { NotaRepositorio } from './modulos/avaliacao/repositorio/notaRepositorio';
 import { avaliacaoRotas } from './modulos/avaliacao/rotas/avaliacaoRotas';
 import { AvaliacaoServico } from './modulos/avaliacao/servicos/avaliacaoServico';
+import { LiberacaoServico } from './modulos/avaliacao/servicos/liberacaoServico';
 import { CadastroRepositorio } from './modulos/cadastro/repositorio/cadastroRepositorio';
 import { cadastroRotas } from './modulos/cadastro/rotas/cadastroRotas';
 import { CadastroServico } from './modulos/cadastro/servicos/cadastroServico';
@@ -29,6 +30,11 @@ const ERROS_DO_BANCO: Record<string, [number, string]> = {
   '23503': [400, 'Registro relacionado não existe.'],
 };
 
+const ERROS_DE_RESTRICAO: Record<string, [number, string]> = {
+  turmas_sala_ocupada: [409, 'Essa sala acabou de ser ocupada por outra turma. Escolha outra sala.'],
+  liberacoes_pedido_pendente: [409, 'Já existe um pedido pendente para esse aluno, disciplina e bimestre.'],
+};
+
 const tratarErros: ErrorRequestHandler = (erro, _req, res, _next) => {
   if (erro instanceof ErroAplicacao) {
     res.status(erro.status).json({ erro: erro.message });
@@ -38,9 +44,7 @@ const tratarErros: ErrorRequestHandler = (erro, _req, res, _next) => {
     res.status(400).json({ erro: 'JSON inválido.' });
     return;
   }
-  const doBanco = erro?.constraint === 'turmas_sala_ocupada'
-    ? ([409, 'Essa sala acabou de ser ocupada por outra turma. Escolha outra sala.'] as const)
-    : ERROS_DO_BANCO[erro?.code];
+  const doBanco = ERROS_DE_RESTRICAO[erro?.constraint] ?? ERROS_DO_BANCO[erro?.code];
   if (doBanco) {
     res.status(doBanco[0]).json({ erro: doBanco[1] });
     return;
@@ -70,6 +74,7 @@ export function criarApp(db: Knex, acesso: AcessoServico = criarAcesso(db)): exp
   const historico = new HistoricoServico(historicos, cadastro);
   const frequencia = new FrequenciaServico(registrosDeAula, cadastro, historico);
   const avaliacao = new AvaliacaoServico(registrosDeNota, cadastro, frequencia, historico);
+  const liberacoes = new LiberacaoServico(registrosDeNota, avaliacao, historico);
   const exclusao = new ExclusaoServico(historicos, cadastros, registrosDeNota, registrosDeAula,
     new UsuarioRepositorio(db), process.env.GESTAO_LOGIN?.toLowerCase());
 
@@ -79,7 +84,7 @@ export function criarApp(db: Knex, acesso: AcessoServico = criarAcesso(db)): exp
   app.use('/acesso', acessoRotas(acesso));
   app.use('/documentos', boletimRotas(boletim, guardas));
   app.use('/chamadas', frequenciaRotas(frequencia, login));
-  app.use('/notas', avaliacaoRotas(avaliacao, login));
+  app.use('/notas', avaliacaoRotas(avaliacao, liberacoes, guardas));
   app.use('/historico', historicoRotas(historico, guardas));
   app.use('/', exclusaoRotas(exclusao, guardas));
   app.use('/', cadastroRotas(cadastro, login)); // por último: tem a rota genérica /:entidade
