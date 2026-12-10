@@ -280,7 +280,7 @@ export function Cadastros() {
                     setEditando(r);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}><Icone nome="editar" />Editar</button>
-                  <button className={`pequeno ${r.ativo ? 'perigo' : ''}`} onClick={async () => {
+                  <button className={`pequeno ${r.ativo ? 'alerta' : ''}`} onClick={async () => {
                     if (r.ativo && !window.confirm(`Inativar "${r.nome}"? Nada é apagado e dá para reativar depois.`)) return;
                     await executar(async () => {
                       await api('PATCH', `/${entidade}/${r.id}`, { ativo: !r.ativo });

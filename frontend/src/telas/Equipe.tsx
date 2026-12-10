@@ -305,7 +305,7 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
                           }}><Icone nome="editar" />Editar</button>
                         )}
                         <button
-                          className={`pequeno ${p.ativo ? 'perigo' : ''}`} aria-label={`${p.ativo ? 'Desativar' : 'Reativar'} ${p.nome}`}
+                          className={`pequeno ${p.ativo ? 'alerta' : ''}`} aria-label={`${p.ativo ? 'Desativar' : 'Reativar'} ${p.nome}`}
                           disabled={propria && p.ativo} title={propria && p.ativo ? 'Você não pode desativar a própria conta' : undefined}
                           onClick={() => alternarAtivo(p)}
                         ><Icone nome={p.ativo ? 'bloquear' : 'reativar'} />{p.ativo ? 'Desativar' : 'Reativar'}</button>
