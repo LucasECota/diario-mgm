@@ -5,6 +5,7 @@ import { Icone, type NomeIcone } from './icones';
 import { Cadastros, Contas, Organizacao } from './telas/Cadastros';
 import { Chamada } from './telas/Chamada';
 import { Notas } from './telas/Notas';
+import { Perfil } from './telas/Perfil';
 import { Periodos } from './telas/Periodos';
 
 function Entrada({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
@@ -57,19 +58,38 @@ const SECOES: Secao[] = [
   { nome: 'Períodos', icone: 'periodos', descricao: 'Bimestres abertos, fechados e pedidos de liberação.' },
 ];
 
+// Fica fora do menu: abre ao clicar no nome do usuário, no rodapé.
+const PERFIL: Secao = { nome: 'Meu perfil', icone: 'perfil', descricao: 'Seus dados de acesso e o que você pode fazer no sistema.' };
+
 export function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [aba, setAba] = useState('');
 
+  // Com uma sessão salva, espera a confirmação antes de decidir a tela: evita o login piscar ao recarregar.
+  const [verificando, setVerificando] = useState(temToken);
+
   useEffect(() => {
-    if (temToken()) api<Usuario>('GET', '/acesso/eu').then(setUsuario).catch(() => definirToken(null));
+    if (!temToken()) return;
+    api<Usuario>('GET', '/acesso/eu')
+      .then(setUsuario)
+      .catch(() => definirToken(null))
+      .finally(() => setVerificando(false));
   }, []);
+
+  if (verificando) {
+    return (
+      <div className="carregando" role="status">
+        <img src="/brasao.png" alt="" width={72} height={72} />
+        <span>Carregando…</span>
+      </div>
+    );
+  }
 
   if (!usuario) return <Entrada aoEntrar={(u) => { setAba(''); setUsuario(u); }} />;
 
   const gestao = usuario.papel === 'gestao';
   const secoes = SECOES.filter((s) => gestao || !s.gestao);
-  const atual = secoes.find((s) => s.nome === aba) ?? secoes[0];
+  const atual = aba === PERFIL.nome ? PERFIL : (secoes.find((s) => s.nome === aba) ?? secoes[0]);
 
   return (
     <div className="moldura">
@@ -87,8 +107,14 @@ export function App() {
           ))}
         </nav>
         <div className="usuario">
-          <span className="avatar" aria-hidden="true">{usuario.nome.charAt(0).toUpperCase()}</span>
-          <span className="quem">{usuario.nome}<small>{gestao ? 'Coordenação' : 'Professor'}</small></span>
+          <button
+            className="ver-perfil" onClick={() => setAba(PERFIL.nome)} title="Ver meu perfil"
+            aria-current={atual === PERFIL ? 'page' : undefined}
+          >
+            <span className="avatar" aria-hidden="true">{usuario.nome.charAt(0).toUpperCase()}</span>
+            <span className="quem">{usuario.nome}<small>{gestao ? 'Coordenação' : 'Professor'}</small></span>
+            <span className="seta" aria-hidden="true">›</span>
+          </button>
           <button className="sair" onClick={() => { definirToken(null); setUsuario(null); }}><Icone nome="sair" />Sair</button>
         </div>
       </header>
@@ -103,6 +129,7 @@ export function App() {
         {atual.nome === 'Chamada' && <Chamada usuario={usuario} />}
         {atual.nome === 'Notas' && <Notas usuario={usuario} />}
         {atual.nome === 'Períodos' && <Periodos usuario={usuario} />}
+        {atual.nome === 'Meu perfil' && <Perfil usuario={usuario} />}
       </main>
     </div>
   );

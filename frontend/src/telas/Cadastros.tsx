@@ -123,9 +123,12 @@ export function Cadastros() {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}>Editar</button>
                 <button className={`pequeno ${r.ativo ? 'perigo' : ''}`} onClick={async () => {
-                  if (r.ativo && !window.confirm(`Inativar "${r.nome}"? Nada é apagado e dá para reativar depois.`)) return;
+                  const pergunta = entidade === 'professores'
+                    ? `Desativar o professor "${r.nome}"? Ele não conseguirá mais entrar no sistema. Dá para reativar depois.`
+                    : `Inativar "${r.nome}"? Nada é apagado e dá para reativar depois.`;
+                  if (r.ativo && !window.confirm(pergunta)) return;
                   if (await executar(() => api('PATCH', `/${entidade}/${r.id}`, { ativo: !r.ativo }))) await carregar();
-                }}>{r.ativo ? 'Inativar' : 'Reativar'}</button>
+                }}>{r.ativo ? (entidade === 'professores' ? 'Desativar' : 'Inativar') : 'Reativar'}</button>
               </td>
             </tr>
           ))}

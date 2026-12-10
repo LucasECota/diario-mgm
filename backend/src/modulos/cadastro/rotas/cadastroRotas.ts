@@ -41,7 +41,7 @@ export function cadastroRotas(servico: CadastroServico, login: RequestHandler): 
   });
   rotas.patch('/:entidade/:id', login, gestao, async (req, res) => {
     const id = inteiro(req.params.id, 'id');
-    res.json(await servico.definirAtivo(entidadeDe(req.params.entidade), id, objeto(req.body).ativo));
+    res.json(await servico.definirAtivo(entidadeDe(req.params.entidade), id, objeto(req.body).ativo, usuarioDe(req)));
   });
 
   return rotas;

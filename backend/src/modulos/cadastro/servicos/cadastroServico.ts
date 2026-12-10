@@ -49,9 +49,14 @@ export class CadastroServico {
     return this.buscar(entidade, id);
   }
 
-  async definirAtivo(entidade: Entidade, id: number, ativo: unknown) {
+  async definirAtivo(entidade: Entidade, id: number, ativo: unknown, autor: Usuario) {
     if (typeof ativo !== 'boolean') throw new ErroValidacao('O campo ativo deve ser verdadeiro ou falso.');
-    if (!(await this.repositorio.atualizar(entidade, id, { ativo }))) throw new ErroNaoEncontrado();
+    const registro = await this.buscar(entidade, id);
+    // Desativar um professor também bloqueia o acesso dele ao sistema (e reativar devolve).
+    if (entidade === 'professores' && registro.usuarioId) {
+      await this.acesso.definirAtivo(registro.usuarioId as number, ativo, autor);
+    }
+    await this.repositorio.atualizar(entidade, id, { ativo });
     return this.buscar(entidade, id);
   }
 
