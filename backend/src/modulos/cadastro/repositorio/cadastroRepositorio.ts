@@ -135,6 +135,47 @@ export class CadastroRepositorio {
   async inativarVinculo(id: number): Promise<boolean> {
     return (await this.db('vinculos').where({ id }).update({ ativo: false })) > 0;
   }
+
+  // ---------- Exclusão de cadastro feito por engano (sempre dentro de uma transação) ----------
+
+  /** Trava a linha até o fim da transação: nada novo passa a apontar para ela nesse meio tempo. */
+  async bloquear(entidade: Entidade, id: number, trx: unknown): Promise<Registro | undefined> {
+    const linha = await (trx as Knex)(entidade).where({ id }).forUpdate().first();
+    return linha && camel(linha);
+  }
+
+  async contarMatriculas(filtro: { alunoId: number } | { turmaId: number }, trx: unknown): Promise<number> {
+    const onde = 'alunoId' in filtro ? { aluno_id: filtro.alunoId } : { turma_id: filtro.turmaId };
+    return (await (trx as Knex)('matriculas').where(onde).select('id')).length;
+  }
+
+  /** Professores que a lecionam e vínculos com turmas, mesmo os já inativados. */
+  async disciplinaEmUso(id: number, trx: unknown): Promise<boolean> {
+    const db = trx as Knex;
+    return Boolean((await db('professores').where({ disciplina_id: id }).first('id'))
+      ?? (await db('vinculos').where({ disciplina_id: id }).first('id')));
+  }
+
+  async salaEmUso(id: number, trx: unknown): Promise<boolean> {
+    return Boolean(await (trx as Knex)('turmas').where({ sala_id: id }).first('id'));
+  }
+
+  async contaDeProfessor(usuarioId: number, trx: unknown): Promise<boolean> {
+    return Boolean(await (trx as Knex)('professores').where({ usuario_id: usuarioId }).first('id'));
+  }
+
+  async excluirMatriculas(alunoId: number, trx: unknown): Promise<void> {
+    await (trx as Knex)('matriculas').where({ aluno_id: alunoId }).delete();
+  }
+
+  async excluirVinculos(filtro: { turmaId: number } | { professorId: number }, trx: unknown): Promise<void> {
+    const onde = 'turmaId' in filtro ? { turma_id: filtro.turmaId } : { professor_id: filtro.professorId };
+    await (trx as Knex)('vinculos').where(onde).delete();
+  }
+
+  async excluir(entidade: Entidade, id: number, trx: unknown): Promise<void> {
+    await (trx as Knex)(entidade).where({ id }).delete();
+  }
 }
 
 export interface Vinculo {

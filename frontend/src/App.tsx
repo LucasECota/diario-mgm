@@ -49,7 +49,7 @@ function Entrada({ aoEntrar }: { aoEntrar: (u: Usuario) => void }) {
             </div>
           </div>
           {mensagem}
-          <button type="submit" disabled={entrando}>{entrando ? 'Entrando…' : 'Entrar'}</button>
+          <button type="submit" disabled={entrando}><Icone nome="entrar" />{entrando ? 'Entrando…' : 'Entrar'}</button>
           <p className="dica">Esqueceu a senha? Procure a coordenação.</p>
         </form>
       </main>

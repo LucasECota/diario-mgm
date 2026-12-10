@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type Registro, type Usuario, type Vinculo } from '../api';
 import { Selo, useAcao, valores } from '../comum';
 import { useFiltro } from '../filtro';
+import { Icone } from '../icones';
 import { anoLetivoAtual, ATIVOS, Categorias, FiltroSituacao, situacaoDe, useOrdenacao } from '../listas';
 
 type Conta = Usuario & { ativo: boolean };
@@ -143,8 +144,8 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
           </fieldset>
         ))}
         <div className="botoes">
-          <button type="submit">{professor ? 'Salvar alterações' : 'Cadastrar'}</button>
-          <button type="button" onClick={aoCancelar}>Cancelar</button>
+          <button type="submit"><Icone nome={professor ? 'salvar' : 'adicionar'} />{professor ? 'Salvar alterações' : 'Cadastrar'}</button>
+          <button type="button" onClick={aoCancelar}><Icone nome="cancelar" />Cancelar</button>
         </div>
       </form>
     </section>
@@ -230,6 +231,18 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
     void alterar(() => api('PATCH', caminho, { ativo: !p.ativo }), `${p.nome}: acesso ${p.ativo ? 'desativado' : 'reativado'}.`);
   }
 
+  async function excluir(p: Pessoa) {
+    const pergunta = p.professor
+      ? `Excluir o professor "${p.nome}"? O login de acesso e a ligação com as turmas também serão apagados.`
+      : `Excluir a conta de "${p.nome}" (login ${p.login})?`;
+    if (!window.confirm(`${pergunta}\n\nEssa ação não pode ser desfeita.`)) return;
+    const caminho = p.professor ? `/professores/${p.professor.id}` : `/acesso/usuarios/${p.conta!.id}`;
+    await alterar(() => api('DELETE', caminho), `${p.nome}: cadastro excluído.`, () => {
+      if (formulario !== 'novo' && formulario?.id === p.professor?.id) setFormulario(null);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   return (
     <>
       <div className="barra-equipe">
@@ -244,7 +257,7 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
           type="button" className="principal" aria-expanded={formulario === 'novo'}
           aria-controls={formulario ? 'formulario-equipe' : undefined} onClick={() => setFormulario('novo')}
         >
-          + Adicionar pessoa
+          <Icone nome="adicionar" />Adicionar pessoa
         </button>
       </div>
 
@@ -284,17 +297,24 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
                     <td>{p.login || '—'}</td>
                     <td><Selo texto={situacaoDe(p)} /></td>
                     <td className="acoes">
-                      {p.professor && (
-                        <button className="pequeno" aria-label={`Editar ${p.nome}`} onClick={() => {
-                          setFormulario(p.professor!);
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}>Editar</button>
-                      )}
-                      <button
-                        className={`pequeno ${p.ativo ? 'perigo' : ''}`} aria-label={`${p.ativo ? 'Desativar' : 'Reativar'} ${p.nome}`}
-                        disabled={propria && p.ativo} title={propria && p.ativo ? 'Você não pode desativar a própria conta' : undefined}
-                        onClick={() => alternarAtivo(p)}
-                      >{p.ativo ? 'Desativar' : 'Reativar'}</button>
+                      <div>
+                        {p.professor && (
+                          <button className="pequeno" aria-label={`Editar ${p.nome}`} onClick={() => {
+                            setFormulario(p.professor!);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}><Icone nome="editar" />Editar</button>
+                        )}
+                        <button
+                          className={`pequeno ${p.ativo ? 'perigo' : ''}`} aria-label={`${p.ativo ? 'Desativar' : 'Reativar'} ${p.nome}`}
+                          disabled={propria && p.ativo} title={propria && p.ativo ? 'Você não pode desativar a própria conta' : undefined}
+                          onClick={() => alternarAtivo(p)}
+                        ><Icone nome={p.ativo ? 'bloquear' : 'reativar'} />{p.ativo ? 'Desativar' : 'Reativar'}</button>
+                        <button
+                          className="pequeno perigo" aria-label={`Excluir ${p.nome}`}
+                          disabled={propria} title={propria ? 'Você não pode excluir a própria conta' : undefined}
+                          onClick={() => void excluir(p)}
+                        ><Icone nome="excluir" />Excluir</button>
+                      </div>
                     </td>
                   </tr>
                 );

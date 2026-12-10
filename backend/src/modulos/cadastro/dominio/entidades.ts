@@ -1,4 +1,4 @@
-// Campos e validação dos cadastros da H01. Nada é apagado: os registros são inativados.
+// Campos e validação dos cadastros da H01. Registro com histórico não é apagado, só inativado.
 import { ErroValidacao } from '../../../erros';
 import { data, inteiro, objeto, texto } from '../../../validacao';
 import { validarNovoAluno } from './aluno';

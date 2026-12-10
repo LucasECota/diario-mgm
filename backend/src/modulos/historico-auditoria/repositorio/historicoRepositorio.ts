@@ -83,6 +83,18 @@ export class HistoricoRepositorio {
     return consulta;
   }
 
+  async temLiberacoes(filtro: { turmaId: number } | { disciplinaId: number }, trx: Transacao): Promise<boolean> {
+    const onde = 'turmaId' in filtro ? { turma_id: filtro.turmaId } : { disciplina_id: filtro.disciplinaId };
+    return Boolean(await (trx as Knex)('liberacoes').where(onde).first('id'));
+  }
+
+  /** A conta pediu ou decidiu alguma liberação, ou é autora de alguma linha da auditoria. */
+  async contaTemHistorico(usuarioId: number, login: string, trx: Transacao): Promise<boolean> {
+    const db = trx as Knex;
+    return Boolean((await db('liberacoes').where({ usuario_id: usuarioId }).orWhere({ decidida_por: usuarioId }).first('id'))
+      ?? (await db('auditoria').where({ autor: login }).first('id')));
+  }
+
   transacao<T>(operacao: (trx: Transacao) => Promise<T>): Promise<T> {
     return this.db.transaction((trx) => operacao(trx));
   }

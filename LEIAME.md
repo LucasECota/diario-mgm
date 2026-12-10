@@ -73,6 +73,19 @@ Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma cha
 - **H05 — Boletim em PDF:** de um aluno ou da turma toda.
 - **H07 — Histórico escolar em PDF:** todos os anos em que o aluno esteve matriculado.
 
+**Excluir um cadastro feito por engano** (só a coordenação, sempre com confirmação): o botão **Excluir** apaga o registro apenas se ele ainda não tem histórico. Caso contrário o sistema recusa e sugere **Inativar** ou **Desativar**.
+
+| Cadastro | Pode ser excluído quando | Sai junto |
+|---|---|---|
+| Aluno | não tem notas nem presenças e tem no máximo uma matrícula | a matrícula |
+| Professor | não tem chamadas, lançamentos nem pedidos de liberação | o login e as ligações com turmas |
+| Turma | não tem alunos matriculados, chamadas, notas nem pedidos de liberação | as ligações com professores |
+| Disciplina | nunca foi usada por professor, turma, chamada, nota ou pedido | — |
+| Sala | nenhuma turma a usa | — |
+| Coordenador | não é a própria conta nem a inicial (`GESTAO_LOGIN`) e não tem ações registradas | — |
+
+Cada exclusão fica registrada na auditoria (quem excluiu e o quê), que continua sem poder ser alterada ou apagada.
+
 As telas mostram só as turmas do ano letivo atual (o mais recente entre as turmas cadastradas). Os anos anteriores aparecem no histórico escolar de cada aluno, gerado em **Notas → Boletim e histórico** ou pelo botão **Histórico** em **Cadastros → Alunos**.
 
 ### Roteiro sugerido
@@ -89,7 +102,7 @@ As telas mostram só as turmas do ano letivo atual (o mais recente entre as turm
 - Não implementados: alerta de frequência (H03), alocação de salas e horários (H06), importação de planilhas e acesso de responsáveis.
 - Cada turma pode ter uma sala fixa por ano letivo e turno, mas não há grade de horários nem troca de sala por aula. A capacidade da sala não é comparada com o número de alunos, e inativar uma sala não a retira das turmas que já a usam.
 - A senha mínima é de 6 caracteres.
-- Os testes automatizados cobrem o cadastro de alunos, a auditoria e as regras de dependência; as regras de notas, frequência, chamada, boletim e histórico ainda não têm testes próprios.
+- Os testes automatizados cobrem o cadastro de alunos, a exclusão de cadastros, a auditoria e as regras de dependência; as regras de notas, frequência, chamada, boletim e histórico ainda não têm testes próprios.
 - A lista de pedidos de liberação consulta tabelas de outros módulos, em desacordo com a regra de dependência da arquitetura.
 - Não há HTTPS nem rotina de backup: o sistema é para uso local.
 

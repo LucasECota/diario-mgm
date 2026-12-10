@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Usuario } from '../api';
 import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia, useVinculos, valores } from '../comum';
 import { useFiltro } from '../filtro';
+import { Icone } from '../icones';
 import { FiltroSituacao, useOrdenacao } from '../listas';
 import { AnoTodo } from './AnoTodo';
 import { Boletim } from './Boletim';
@@ -95,7 +96,7 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
             <label>Nota<input name="nota" inputMode="decimal" required pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" /><span className="dica">De 0 a 25. Ex.: 14,5</span></label>
             <label>Recuperação<input name="recuperacao" inputMode="decimal" pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" /><span className="dica">Só se a nota for menor que 15</span></label>
             <label>Justificativa (período fechado)<input name="justificativa" /></label>
-            <button type="submit">Salvar nota</button>
+            <button type="submit"><Icone nome="salvar" />Salvar nota</button>
           </form>
           {mensagem}
 
@@ -139,7 +140,7 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
                   <select name="bimestre">{[1, 2, 3, 4].map((b) => <option key={b}>{b}</option>)}</select>
                 </label>
                 <label>Motivo<input name="motivo" required /></label>
-                <button type="submit">Pedir liberação</button>
+                <button type="submit"><Icone nome="enviar" />Pedir liberação</button>
               </form>
             </>
           )}

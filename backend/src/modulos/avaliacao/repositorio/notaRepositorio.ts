@@ -40,6 +40,12 @@ export class NotaRepositorio {
     return id;
   }
 
+  async temNotas(filtro: { alunoId: number } | { turmaId: number } | { disciplinaId: number }, trx: unknown): Promise<boolean> {
+    const onde = 'alunoId' in filtro ? { aluno_id: filtro.alunoId }
+      : 'turmaId' in filtro ? { turma_id: filtro.turmaId } : { disciplina_id: filtro.disciplinaId };
+    return Boolean(await (trx as Knex)('notas').where(onde).first('id'));
+  }
+
   async listar(turmaId: number, disciplinaId: number): Promise<NotaGravada[]> {
     return (await this.db('notas').where({ turma_id: turmaId, disciplina_id: disciplinaId }).orderBy('bimestre')).map(paraNota);
   }

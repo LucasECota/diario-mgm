@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Usuario } from '../api';
 import { Selo, useAcao, useVinculos, valores } from '../comum';
 import { useFiltro } from '../filtro';
+import { Icone } from '../icones';
 
 interface Aula { id: number; data: string; numero: number }
 interface Linha { alunoId: number; nome: string; presente: boolean }
@@ -131,8 +132,8 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
             <legend>Marque quem está presente</legend>
             <div className="resumo">
               <span aria-live="polite">{linhas.filter((l) => l.presente).length} de {linhas.length} presentes</span>
-              <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: true })))}>Todos presentes</button>
-              <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: false })))}>Todos ausentes</button>
+              <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: true })))}><Icone nome="todos" />Todos presentes</button>
+              <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: false })))}><Icone nome="remover" />Todos ausentes</button>
             </div>
             {alunos.campo}
             {alunos.nadaEncontrado}
@@ -147,8 +148,8 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
             ))}
             </div>
           </fieldset>
-          <button type="submit">Salvar chamada</button>
-          {corrigindo && <button type="button" onClick={() => void carregar()}>Cancelar</button>}
+          <button type="submit"><Icone nome="salvar" />Salvar chamada</button>
+          {corrigindo && <button type="button" onClick={() => void carregar()}><Icone nome="cancelar" />Cancelar</button>}
         </form>
       )}
       {atual && (
@@ -166,7 +167,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
                   <span aria-hidden="true">{vista?.aulaId === a.id ? '▾' : '▸'}</span>
                   {a.data.split('-').reverse().join('/')} · aula {a.numero}
                 </button>
-                {gestao && <button className="pequeno" onClick={() => void abrir(a)}>Corrigir</button>}
+                {gestao && <button className="pequeno" onClick={() => void abrir(a)}><Icone nome="editar" />Corrigir</button>}
                 {vista?.aulaId === a.id && <Detalhe linhas={vista.linhas} />}
               </li>
             ))}

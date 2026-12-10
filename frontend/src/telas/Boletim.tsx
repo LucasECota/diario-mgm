@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, baixar, type Vinculo } from '../api';
 import { useAcao } from '../comum';
+import { Icone } from '../icones';
 import { OpcoesDeTurma, turmasDe } from '../listas';
 
 interface Aluno { alunoId: number; nome: string }
@@ -72,8 +73,8 @@ export function Boletim() {
           </select>
         </label>
         <div className="botoes">
-          <button type="submit" disabled={!turmaId || gerando}>{gerando ? 'Gerando…' : 'Gerar boletim'}</button>
-          <button type="button" disabled={!alunoId || gerando} onClick={() => void gerarHistorico()}>Gerar histórico escolar</button>
+          <button type="submit" disabled={!turmaId || gerando}><Icone nome="baixar" />{gerando ? 'Gerando…' : 'Gerar boletim'}</button>
+          <button type="button" disabled={!alunoId || gerando} onClick={() => void gerarHistorico()}><Icone nome="documento" />Gerar histórico escolar</button>
         </div>
       </form>
       <p className="dica">O boletim sai para um aluno ou para a turma toda. O histórico reúne todos os anos de um aluno: escolha o nome para habilitá-lo.</p>

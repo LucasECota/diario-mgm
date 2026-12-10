@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { api, baixar, type Registro } from '../api';
 import { Selo, useAcao, valores } from '../comum';
 import { useFiltro } from '../filtro';
+import { Icone } from '../icones';
 import { anoLetivoAtual, ATIVOS, Categorias, FiltroSituacao, situacaoDe, useOrdenacao, type Valor } from '../listas';
 
 interface Campo { nome: string; rotulo: string; tipo?: 'text' | 'number' | 'date' | 'password'; opcoes?: [string, string][]; opcional?: boolean; fixo?: string }
@@ -41,6 +42,14 @@ function campos(entidade: string, turmas: Registro[], editando: Registro | null)
 }
 
 const TURNOS: Record<string, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
+
+/** Pergunta feita antes de excluir, dizendo o que sai junto com o registro. */
+const CONFIRMACAO: Record<string, (nome: string) => string> = {
+  alunos: (n) => `Excluir o aluno "${n}"? A matrícula dele também será apagada.`,
+  turmas: (n) => `Excluir a turma "${n}"? Os professores deixam de estar ligados a ela.`,
+  disciplinas: (n) => `Excluir a disciplina "${n}"?`,
+  salas: (n) => `Excluir a sala "${n}"?`,
+};
 const porNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { numeric: true });
 
 interface Coluna { chave: string; rotulo: string; valor: (r: Registro) => Valor; celula?: (r: Registro) => ReactNode }
@@ -184,6 +193,17 @@ export function Cadastros() {
     }, editando ? 'Alterações salvas.' : 'Cadastro realizado.');
   }
 
+  async function excluir(r: Registro) {
+    if (!window.confirm(`${CONFIRMACAO[entidade](r.nome)}\n\nEssa ação não pode ser desfeita.`)) return;
+    await executar(async () => {
+      await api('DELETE', `/${entidade}/${r.id}`);
+      if (editando?.id === r.id) setEditando(null);
+      await buscar();
+    }, `${r.nome}: cadastro excluído.`);
+    // A mensagem (de sucesso ou de recusa) fica no alto da página.
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   return (
     <>
       <nav className="sub">
@@ -226,14 +246,11 @@ export function Cadastros() {
             </label>
           );
         })}
-        <button type="submit">{editando ? 'Salvar alterações' : 'Cadastrar'}</button>
-        {editando && <button type="button" onClick={() => setEditando(null)}>Cancelar</button>}
+        <button type="submit"><Icone nome={editando ? 'salvar' : 'adicionar'} />{editando ? 'Salvar alterações' : 'Cadastrar'}</button>
+        {editando && <button type="button" onClick={() => setEditando(null)}><Icone nome="cancelar" />Cancelar</button>}
       </form>
       {mensagem}
 
-      {entidade === 'turmas' && anoAtual > 0 && (
-        <p className="dica">Turmas do ano letivo {anoAtual}. Os anos anteriores aparecem no histórico escolar de cada aluno.</p>
-      )}
       {registros.length > 0 && lista.length > 0 && (
         <>
           <Categorias
@@ -252,23 +269,28 @@ export function Cadastros() {
             <tr key={r.id} className={r.ativo ? '' : 'inativo'}>
               {tabela.map((c) => <td key={c.chave}>{c.celula ? c.celula(r) : (c.valor(r) || '—')}</td>)}
               <td className="acoes">
-                {entidade === 'alunos' && Boolean(r.turma) && (
-                  <button className="pequeno" aria-label={`Histórico escolar de ${r.nome}`} onClick={() => void executar(
-                    () => baixar(`/documentos/historico?alunoId=${r.id}`, `histórico - ${r.nome}.pdf`),
-                    'Histórico gerado. Confira os downloads do navegador.',
-                  )}>Histórico</button>
-                )}
-                <button className="pequeno" aria-label={`Editar ${r.nome}`} onClick={() => {
-                  setEditando(r);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}>Editar</button>
-                <button className={`pequeno ${r.ativo ? 'perigo' : ''}`} onClick={async () => {
-                  if (r.ativo && !window.confirm(`Inativar "${r.nome}"? Nada é apagado e dá para reativar depois.`)) return;
-                  await executar(async () => {
-                    await api('PATCH', `/${entidade}/${r.id}`, { ativo: !r.ativo });
-                    await buscar();
-                  }, `${r.nome}: cadastro ${r.ativo ? 'inativado' : 'reativado'}.`);
-                }}>{r.ativo ? 'Inativar' : 'Reativar'}</button>
+                <div>
+                  {entidade === 'alunos' && Boolean(r.turma) && (
+                    <button className="pequeno" aria-label={`Histórico escolar de ${r.nome}`} onClick={() => void executar(
+                      () => baixar(`/documentos/historico?alunoId=${r.id}`, `histórico - ${r.nome}.pdf`),
+                      'Histórico gerado. Confira os downloads do navegador.',
+                    )}><Icone nome="documento" />Histórico</button>
+                  )}
+                  <button className="pequeno" aria-label={`Editar ${r.nome}`} onClick={() => {
+                    setEditando(r);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}><Icone nome="editar" />Editar</button>
+                  <button className={`pequeno ${r.ativo ? 'perigo' : ''}`} onClick={async () => {
+                    if (r.ativo && !window.confirm(`Inativar "${r.nome}"? Nada é apagado e dá para reativar depois.`)) return;
+                    await executar(async () => {
+                      await api('PATCH', `/${entidade}/${r.id}`, { ativo: !r.ativo });
+                      await buscar();
+                    }, `${r.nome}: cadastro ${r.ativo ? 'inativado' : 'reativado'}.`);
+                  }}><Icone nome={r.ativo ? 'bloquear' : 'reativar'} />{r.ativo ? 'Inativar' : 'Reativar'}</button>
+                  <button className="pequeno perigo" aria-label={`Excluir ${r.nome}`} onClick={() => void excluir(r)}>
+                    <Icone nome="excluir" />Excluir
+                  </button>
+                </div>
               </td>
             </tr>
           ))}
