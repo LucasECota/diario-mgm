@@ -33,10 +33,11 @@ describe('chamada e frequência', () => {
     expect((await c.gestao.post('/chamadas').send(corpo())).status).toBe(403);
   });
 
-  it('só há uma chamada por turma, data e aula', async () => {
+  it('só há uma chamada por turma e disciplina no dia', async () => {
     expect((await t.professor.post('/chamadas').send(corpo())).status).toBe(201);
     expect((await t.professor.post('/chamadas').send(corpo())).status).toBe(409);
-    expect((await t.professor.post('/chamadas').send(corpo({ aula: 2 }))).status).toBe(201);
+    expect((await t.professor.post('/chamadas').send(corpo({ aula: 2 }))).status).toBe(409);
+    expect((await t.professor.post('/chamadas').send(corpo({ aula: undefined, data: `${ANO}-03-11` }))).status).toBe(201);
   });
 
   it.each([1, 10])('aceita a aula %p', async (aula) => {
@@ -57,8 +58,13 @@ describe('chamada e frequência', () => {
   });
 
   it('presença em qualquer aula do dia conta o dia todo', async () => {
-    await t.professor.post('/chamadas').send(corpo({ aula: 1 }, [false, false]));
-    await t.professor.post('/chamadas').send(corpo({ aula: 2 }, [true, false]));
+    // outra disciplina do mesmo professor na mesma turma
+    const { professor_id: professorId } = await c.dono('vinculos').where({ turma_id: t.turmaId }).first();
+    const { body: outra } = await c.gestao.post('/disciplinas').send({ nome: `Outra ch${n}` });
+    await c.gestao.post('/vinculos').send({ turmaId: t.turmaId, disciplinaId: outra.id, professorId });
+
+    await t.professor.post('/chamadas').send(corpo({ aula: undefined }, [false, false]));
+    expect((await t.professor.post('/chamadas').send(corpo({ aula: undefined, disciplinaId: outra.id }, [true, false]))).status).toBe(201);
     const [primeiro, segundo] = await quadro();
     expect(primeiro.frequencia).toMatchObject({ diasRegistrados: 1, faltas: 0, percentual: 100 });
     expect(segundo.frequencia).toMatchObject({ diasRegistrados: 1, faltas: 1, percentual: 0 });

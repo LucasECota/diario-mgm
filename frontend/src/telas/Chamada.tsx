@@ -131,7 +131,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
         <form className="coluna" onSubmit={salvar}>
           {corrigindo ? (
             <>
-              <h3>Corrigir chamada de {corrigindo.data}, aula {corrigindo.numero}</h3>
+              <h3>Corrigir chamada de {corrigindo.data.split('-').reverse().join('/')}</h3>
               <label>Justificativa<input name="justificativa" required /></label>
             </>
           ) : (
@@ -176,7 +176,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
                   onClick={() => void ver(a)}
                 >
                   <span aria-hidden="true">{vista?.aulaId === a.id ? '▾' : '▸'}</span>
-                  {a.data.split('-').reverse().join('/')} · aula {a.numero}
+                  {a.data.split('-').reverse().join('/')}
                 </button>
                 {gestao && <button className="pequeno editar" onClick={() => void abrir(a)}><Icone nome="editar" />Corrigir</button>}
                 {vista?.aulaId === a.id && <Detalhe linhas={vista.linhas} />}
