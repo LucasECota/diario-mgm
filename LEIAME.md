@@ -102,7 +102,7 @@ As telas mostram só as turmas do ano letivo atual (o mais recente entre as turm
 - Não implementados: alerta de frequência (H03), alocação de salas e horários (H06), importação de planilhas e acesso de responsáveis.
 - Cada turma pode ter uma sala fixa por ano letivo e turno, mas não há grade de horários nem troca de sala por aula. A capacidade da sala não é comparada com o número de alunos, e inativar uma sala não a retira das turmas que já a usam.
 - A senha mínima é de 6 caracteres.
-- Os testes automatizados cobrem o cadastro de alunos, a exclusão de cadastros, a auditoria e as regras de dependência; as regras de notas, frequência, chamada, boletim e histórico ainda não têm testes próprios.
+- Os testes automatizados cobrem as regras de domínio e a API; as telas (front-end) não têm testes automatizados.
 - A lista de pedidos de liberação consulta tabelas de outros módulos, em desacordo com a regra de dependência da arquitetura.
 - Não há HTTPS nem rotina de backup: o sistema é para uso local.
 
