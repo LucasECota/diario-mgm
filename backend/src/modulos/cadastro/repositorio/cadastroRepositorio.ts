@@ -36,20 +36,22 @@ export class CadastroRepositorio {
     return alunos.map((a) => ({ ...a, ...(porAluno.get(a.id) ?? { turmaId: null, turma: null, turmaAno: null }) }));
   }
 
-  /** Professores com as disciplinas dos vínculos ativos, em ordem alfabética. */
+  /** Professores com a disciplina do cadastro e as dos vínculos ativos, em ordem alfabética. */
   async listarProfessoresComDisciplinas(): Promise<Registro[]> {
-    const [professores, vinculos] = await Promise.all([
+    const [professores, cadastradas, vinculos] = await Promise.all([
       this.listar('professores'),
+      this.listar('disciplinas'),
       this.db('vinculos as v')
         .join('disciplinas as d', 'd.id', 'v.disciplina_id')
         .where('v.ativo', true)
         .distinct('v.professor_id as professorId', 'd.nome as disciplina')
         .orderBy('disciplina'),
     ]);
-    return professores.map((p) => ({
-      ...p,
-      disciplinas: vinculos.filter((v) => v.professorId === p.id).map((v) => v.disciplina as string),
-    }));
+    return professores.map((p) => {
+      const propria = cadastradas.filter((d) => d.id === p.disciplinaId).map((d) => d.nome as string);
+      const dosVinculos = vinculos.filter((v) => v.professorId === p.id).map((v) => v.disciplina as string);
+      return { ...p, disciplinas: [...new Set([...propria, ...dosVinculos])].sort((a, b) => a.localeCompare(b, 'pt-BR')) };
+    });
   }
 
   async buscar(entidade: Entidade, id: number): Promise<Registro | undefined> {

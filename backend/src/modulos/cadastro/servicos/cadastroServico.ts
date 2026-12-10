@@ -36,7 +36,17 @@ export class CadastroServico {
     if (entidade === 'professores' && !dados.usuario_id) {
       return this.repositorio.inserir(entidade, { ...dados, usuario_id: await this.criarContaDoProfessor(entrada, dados.nome as string) });
     }
+    if (entidade === 'alunos') return this.criarAluno(entrada, dados);
     return this.repositorio.inserir(entidade, dados);
+  }
+
+  /** Com turmaId, o aluno já nasce matriculado. A turma é conferida antes, para não sobrar aluno sem matrícula. */
+  private async criarAluno(entrada: unknown, dados: object) {
+    const { turmaId } = objeto(entrada);
+    const turma = turmaId === undefined ? null : await this.buscarAtivo('turmas', inteiro(turmaId, 'turma'));
+    const aluno = await this.repositorio.inserir('alunos', dados);
+    if (turma) await this.repositorio.inserirMatricula(aluno.id, turma.id, turma.ano as number);
+    return aluno;
   }
 
   /** Todo professor novo precisa de acesso: a conta é criada junto com o cadastro. */

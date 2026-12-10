@@ -10,22 +10,35 @@ const ENTIDADES: Record<string, string> = {
   alunos: 'Alunos', professores: 'Professores', turmas: 'Turmas', disciplinas: 'Disciplinas', salas: 'Salas',
 };
 
-function campos(entidade: string, contas: Usuario[], editando: boolean): Campo[] {
+function campos(entidade: string, contas: Usuario[], turmas: Registro[], disciplinas: Registro[], editando: boolean): Campo[] {
   const nome: Campo = { nome: 'nome', rotulo: 'Nome' };
   switch (entidade) {
-    case 'alunos':
-      return [nome, { nome: 'dataNascimento', rotulo: 'Nascimento', tipo: 'date', opcional: true },
+    case 'alunos': {
+      const dados: Campo[] = [nome, { nome: 'dataNascimento', rotulo: 'Nascimento', tipo: 'date', opcional: true },
         { nome: 'responsavel', rotulo: 'Responsável', opcional: true }];
-    case 'professores':
+      if (editando) return dados;
+      // Aluno novo já é matriculado em uma turma do ano letivo mais recente.
+      const ano = Math.max(0, ...turmas.map((t) => t.ano as number));
+      const opcoes = turmas.filter((t) => t.ativo && t.ano === ano)
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }))
+        .map((t): [string, string] => [String(t.id), `${t.nome} (${ano})`]);
+      return [...dados, { nome: 'turmaId', rotulo: 'Turma', opcoes }];
+    }
+    case 'professores': {
+      const disciplina: Campo = {
+        nome: 'disciplinaId', rotulo: 'Disciplina', opcional: editando,
+        opcoes: disciplinas.filter((d) => d.ativo).map((d): [string, string] => [String(d.id), d.nome]),
+      };
       // No cadastro, a conta de acesso é criada junto; na edição, dá para trocar o vínculo.
       if (!editando) {
-        return [nome, { nome: 'login', rotulo: 'Login de acesso' },
+        return [nome, disciplina, { nome: 'login', rotulo: 'Login de acesso' },
           { nome: 'senha', rotulo: 'Senha (mínimo 6 caracteres)', tipo: 'password' }];
       }
-      return [nome, {
+      return [nome, disciplina, {
         nome: 'usuarioId', rotulo: 'Conta de acesso', opcional: true,
         opcoes: contas.filter((c) => c.papel === 'professor').map((c) => [String(c.id), c.login]),
       }];
+    }
     case 'turmas':
       return [nome, { nome: 'ano', rotulo: 'Ano letivo', tipo: 'number' },
         { nome: 'turno', rotulo: 'Turno', opcoes: [['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']] }];
@@ -154,7 +167,7 @@ function EscolhaDeAluno({ alunos }: { alunos: Registro[] }) {
 function corpoDe(dados: Record<string, string>) {
   return Object.fromEntries(Object.entries(dados)
     .filter(([, v]) => v !== '')
-    .map(([k, v]) => [k, ['ano', 'capacidade', 'usuarioId'].includes(k) ? Number(v) : v]));
+    .map(([k, v]) => [k, ['ano', 'capacidade', 'usuarioId', 'turmaId', 'disciplinaId'].includes(k) ? Number(v) : v]));
 }
 
 export function Cadastros() {
@@ -162,6 +175,8 @@ export function Cadastros() {
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [editando, setEditando] = useState<Registro | null>(null);
   const [contas, setContas] = useState<Usuario[]>([]);
+  const [turmas, setTurmas] = useState<Registro[]>([]);
+  const [disciplinas, setDisciplinas] = useState<Registro[]>([]);
   const { executar, mensagem } = useAcao();
   const [categoria, setCategoria] = useState<string | null>(null);
   const [situacao, setSituacao] = useState('');
@@ -179,6 +194,8 @@ export function Cadastros() {
   const carregar = useCallback(() => executar(async () => {
     setRegistros(await api<Registro[]>('GET', `/${entidade}`));
     setContas(await api<Usuario[]>('GET', '/acesso/usuarios'));
+    if (entidade === 'alunos') setTurmas(await api<Registro[]>('GET', '/turmas'));
+    if (entidade === 'professores') setDisciplinas(await api<Registro[]>('GET', '/disciplinas'));
   }), [entidade, executar]);
 
   useEffect(() => {
@@ -212,7 +229,7 @@ export function Cadastros() {
       </nav>
 
       <form key={`${entidade}-${editando?.id ?? 'novo'}`} onSubmit={salvar}>
-        {campos(entidade, contas, editando !== null).map((c) => {
+        {campos(entidade, contas, turmas, disciplinas, editando !== null).map((c) => {
           const inicial = String(editando?.[c.nome] ?? '');
           return (
             <label key={c.nome}>
