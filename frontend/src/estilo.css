@@ -96,6 +96,8 @@ button.pequeno { min-height: 2.25rem; padding: 0.25rem 0.8rem; font-size: 0.9rem
 .quem small { display: block; opacity: 0.8; }
 .usuario .ver-perfil { justify-content: flex-start; text-align: left; padding: 0.35rem; background: transparent; border-color: transparent; color: #fff; font-weight: 500; }
 .usuario .ver-perfil:hover:not(:disabled) { background: rgb(255 255 255 / 12%); border-color: transparent; }
+.usuario .ver-perfil[aria-current='page'], .usuario .ver-perfil[aria-current='page']:hover:not(:disabled) { background: #fff; color: var(--azul-900); }
+.ver-perfil .seta { margin-left: auto; font-size: 1.4rem; line-height: 1; }
 .usuario .sair { background: transparent; color: #fff; border-color: rgb(255 255 255 / 40%); }
 .usuario .sair:hover:not(:disabled) { background: rgb(255 255 255 / 12%); border-color: #fff; }
 

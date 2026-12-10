@@ -56,8 +56,10 @@ const SECOES: Secao[] = [
   { nome: 'Chamada', icone: 'chamada', descricao: 'Registre a presença de cada aula e consulte chamadas anteriores.' },
   { nome: 'Notas', icone: 'notas', descricao: 'Lance notas e acompanhe a situação dos alunos.' },
   { nome: 'Períodos', icone: 'periodos', descricao: 'Bimestres abertos, fechados e pedidos de liberação.' },
-  { nome: 'Meu perfil', icone: 'perfil', descricao: 'Seus dados de acesso e o que você pode fazer no sistema.' },
 ];
+
+// Fica fora do menu: abre ao clicar no nome do usuário, no rodapé.
+const PERFIL: Secao = { nome: 'Meu perfil', icone: 'perfil', descricao: 'Seus dados de acesso e o que você pode fazer no sistema.' };
 
 export function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -71,7 +73,7 @@ export function App() {
 
   const gestao = usuario.papel === 'gestao';
   const secoes = SECOES.filter((s) => gestao || !s.gestao);
-  const atual = secoes.find((s) => s.nome === aba) ?? secoes[0];
+  const atual = aba === PERFIL.nome ? PERFIL : (secoes.find((s) => s.nome === aba) ?? secoes[0]);
 
   return (
     <div className="moldura">
@@ -89,9 +91,13 @@ export function App() {
           ))}
         </nav>
         <div className="usuario">
-          <button className="ver-perfil" onClick={() => setAba('Meu perfil')} title="Ver meu perfil">
+          <button
+            className="ver-perfil" onClick={() => setAba(PERFIL.nome)} title="Ver meu perfil"
+            aria-current={atual === PERFIL ? 'page' : undefined}
+          >
             <span className="avatar" aria-hidden="true">{usuario.nome.charAt(0).toUpperCase()}</span>
             <span className="quem">{usuario.nome}<small>{gestao ? 'Coordenação' : 'Professor'}</small></span>
+            <span className="seta" aria-hidden="true">›</span>
           </button>
           <button className="sair" onClick={() => { definirToken(null); setUsuario(null); }}><Icone nome="sair" />Sair</button>
         </div>
