@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, definirToken, temToken, type Usuario } from './api';
 import { useAcao, valores } from './comum';
 import { Icone, type NomeIcone } from './icones';
-import { Cadastros, Organizacao } from './telas/Cadastros';
+import { Cadastros } from './telas/Cadastros';
 import { Chamada } from './telas/Chamada';
 import { Equipe } from './telas/Equipe';
 import { Notas } from './telas/Notas';
@@ -61,8 +61,7 @@ interface Secao { nome: string; icone: NomeIcone; descricao: string; gestao?: bo
 
 const SECOES: Secao[] = [
   { nome: 'Cadastros', icone: 'cadastros', descricao: 'Alunos, turmas, disciplinas e salas.', gestao: true },
-  { nome: 'Equipe', icone: 'equipe', descricao: 'Professores e coordenação: cadastre pessoas e controle quem entra no sistema.', gestao: true },
-  { nome: 'Matrículas e vínculos', icone: 'vinculos', descricao: 'Coloque cada aluno em uma turma e defina o professor de cada disciplina.', gestao: true },
+  { nome: 'Equipe', icone: 'equipe', descricao: 'Professores e coordenação: cadastre pessoas, defina as turmas de cada professor e controle quem entra no sistema.', gestao: true },
   { nome: 'Chamada', icone: 'chamada', descricao: 'Registre a presença de cada aula e consulte chamadas anteriores.' },
   { nome: 'Notas', icone: 'notas', descricao: 'Lance notas e acompanhe a situação dos alunos.' },
   { nome: 'Períodos', icone: 'periodos', descricao: 'Bimestres abertos, fechados e pedidos de liberação.' },
@@ -135,7 +134,6 @@ export function App() {
         </div>
         {atual.nome === 'Cadastros' && <Cadastros />}
         {atual.nome === 'Equipe' && <Equipe usuario={usuario} />}
-        {atual.nome === 'Matrículas e vínculos' && <Organizacao />}
         {atual.nome === 'Chamada' && <Chamada usuario={usuario} />}
         {atual.nome === 'Notas' && <Notas usuario={usuario} />}
         {atual.nome === 'Períodos' && <Periodos usuario={usuario} />}

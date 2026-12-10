@@ -80,6 +80,9 @@ export function FiltroSituacao({ valor, opcoes, aoEscolher }: {
   );
 }
 
+/** O ano letivo atual é o mais recente entre as turmas (0 se não há turma). */
+export const anoLetivoAtual = (turmas: object[]) => Math.max(0, ...turmas.map((t) => Number((t as { ano: unknown }).ano)));
+
 export interface TurmaDaLista { id: number; nome: string; ano: number }
 
 /** As turmas presentes nos vínculos, sem repetição. */

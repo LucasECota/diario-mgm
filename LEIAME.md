@@ -67,15 +67,17 @@ Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma cha
 
 ### Histórias implementadas
 
-- **H01 — Cadastros:** alunos, turmas, disciplinas e salas (em **Cadastros**); professores e coordenadores (em **Equipe**); matrícula por ano; vínculo de professor.
+- **H01 — Cadastros:** alunos, turmas (cada uma em uma sala livre no seu turno), disciplinas e salas (em **Cadastros**); professores e coordenadores (em **Equipe**, onde também se marcam as turmas de cada professor); matrícula por ano (em **Cadastros → Alunos**).
 - **H02 — Chamada:** uma por aula; correção pela gestão, com justificativa.
 - **H04 — Notas:** quatro bimestres de 25 pontos, recuperação, período fechado e liberação.
 - **H05 — Boletim em PDF:** de um aluno ou da turma toda.
 - **H07 — Histórico escolar em PDF:** todos os anos em que o aluno esteve matriculado.
 
+As telas mostram só as turmas do ano letivo atual (o mais recente entre as turmas cadastradas). Os anos anteriores aparecem no histórico escolar de cada aluno, gerado em **Notas → Boletim e histórico** ou pelo botão **Histórico** em **Cadastros → Alunos**.
+
 ### Roteiro sugerido
 
-1. **H01:** entre como `coordenacao`. Em **Cadastros**, cadastre um aluno e busque pelo nome. Em **Equipe**, veja os professores e a coordenação (**Adicionar pessoa** cria o cadastro e o login). Em **Matrículas e vínculos**, matricule o aluno na turma de demonstração.
+1. **H01:** entre como `coordenacao`. Em **Cadastros**, cadastre um aluno na turma de demonstração e busque pelo nome. Em **Equipe**, veja os professores e a coordenação (**Adicionar pessoa** cria o cadastro e o login; em **Editar**, marque as turmas em que o professor leciona).
 2. **H02:** saia e entre como `prof.demo`. Em **Chamada**, escolha a turma, use a **aula 2**, marque uma falta e salve. Clique na chamada salva para ver presentes e faltosos.
 3. **H04:** em **Notas**, altere a nota de um aluno. Lance, por exemplo, nota 10 e recuperação 20: o bimestre fica com 15. Veja também **Ano todo**.
 4. **Período fechado:** como `coordenacao`, feche um bimestre em **Períodos**. Como `prof.demo`, tente alterar a nota e peça a liberação em **Notas**. Como `coordenacao`, aprove. Como `prof.demo`, altere com justificativa.
@@ -85,7 +87,7 @@ Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma cha
 ## Limitações conhecidas
 
 - Não implementados: alerta de frequência (H03), alocação de salas e horários (H06), importação de planilhas e acesso de responsáveis.
-- As salas são cadastradas, mas não são ligadas às turmas.
+- Cada turma pode ter uma sala fixa por ano letivo e turno, mas não há grade de horários nem troca de sala por aula. A capacidade da sala não é comparada com o número de alunos, e inativar uma sala não a retira das turmas que já a usam.
 - A senha mínima é de 6 caracteres.
 - Os testes automatizados cobrem o cadastro de alunos, a auditoria e as regras de dependência; as regras de notas, frequência, chamada, boletim e histórico ainda não têm testes próprios.
 - A lista de pedidos de liberação consulta tabelas de outros módulos, em desacordo com a regra de dependência da arquitetura.

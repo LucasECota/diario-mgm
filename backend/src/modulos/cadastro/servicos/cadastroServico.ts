@@ -6,6 +6,8 @@ import type { AcessoServico } from '../../acesso/servicos/acessoServico';
 import { ENTIDADES, type Entidade } from '../dominio/entidades';
 import type { CadastroRepositorio, Registro } from '../repositorio/cadastroRepositorio';
 
+const NOMES_DOS_TURNOS: Record<string, string> = { manha: 'manhã', tarde: 'tarde', noite: 'noite' };
+
 export class CadastroServico {
   constructor(
     private readonly repositorio: CadastroRepositorio,
@@ -37,7 +39,23 @@ export class CadastroServico {
       return this.repositorio.inserir(entidade, { ...dados, usuario_id: await this.criarContaDoProfessor(entrada, dados.nome as string) });
     }
     if (entidade === 'alunos') return this.criarAluno(entrada, dados);
+    if (entidade === 'turmas' && dados.sala_id) {
+      await this.exigirSalaDisponivel(dados.sala_id as number, dados.ano as number, dados.turno as string);
+    }
     return this.repositorio.inserir(entidade, dados);
+  }
+
+  /** A sala precisa existir, estar ativa e não ter outra turma ativa no mesmo ano letivo e turno. */
+  private async exigirSalaDisponivel(salaId: number, ano: number, turno: string, turmaId?: number, saida = 'Escolha outra sala.') {
+    const sala = await this.repositorio.buscar('salas', salaId);
+    if (!sala) throw new ErroValidacao('A sala escolhida não existe.');
+    if (!sala.ativo) throw new ErroConflito(`A sala "${String(sala.nome)}" está inativa. ${saida}`);
+    const ocupante = await this.repositorio.turmaNaSala(salaId, ano, turno, turmaId);
+    if (ocupante) {
+      throw new ErroConflito(
+        `A sala "${String(sala.nome)}" já está ocupada pela turma "${ocupante.nome}" no turno da ${NOMES_DOS_TURNOS[turno]} em ${ano}. ${saida}`,
+      );
+    }
   }
 
   /** Com turmaId, o aluno já nasce matriculado. A turma é conferida antes, para não sobrar aluno sem matrícula. */
@@ -57,14 +75,38 @@ export class CadastroServico {
   }
 
   async editar(entidade: Entidade, id: number, entrada: unknown) {
-    await this.buscar(entidade, id);
-    await this.repositorio.atualizar(entidade, id, ENTIDADES[entidade](entrada));
+    const atual = await this.buscar(entidade, id);
+    const dados = ENTIDADES[entidade](entrada);
+    if (entidade === 'turmas') await this.conferirSalaNaEdicao(atual, dados);
+    await this.repositorio.atualizar(entidade, id, dados);
     return this.buscar(entidade, id);
+  }
+
+  private async conferirSalaNaEdicao(atual: Registro, dados: Record<string, string | number | null>) {
+    const salaId = (dados.sala_id === undefined ? atual.salaId : dados.sala_id) as number | null;
+    if (salaId === null) return;
+    const mudouSala = salaId !== atual.salaId;
+    const mudouHorario = dados.ano !== atual.ano || dados.turno !== atual.turno;
+    // Quem não muda de sala nem de horário continua onde está, mesmo que a sala tenha sido inativada.
+    if (!mudouSala && !mudouHorario) return;
+    // Turma inativa não ocupa sala: a disponibilidade é conferida na reativação.
+    if (!atual.ativo) {
+      if (mudouSala && !(await this.repositorio.buscar('salas', salaId))?.ativo) {
+        throw new ErroValidacao('A sala escolhida não existe ou está inativa.');
+      }
+      return;
+    }
+    await this.exigirSalaDisponivel(salaId, dados.ano as number, dados.turno as string, atual.id);
   }
 
   async definirAtivo(entidade: Entidade, id: number, ativo: unknown, autor: Usuario) {
     if (typeof ativo !== 'boolean') throw new ErroValidacao('O campo ativo deve ser verdadeiro ou falso.');
     const registro = await this.buscar(entidade, id);
+    // Enquanto a turma esteve inativa, a sala dela pode ter sido ocupada ou inativada.
+    if (entidade === 'turmas' && ativo && !registro.ativo && registro.salaId) {
+      await this.exigirSalaDisponivel(registro.salaId as number, registro.ano as number, registro.turno as string, id,
+        'Edite a turma, escolha outra sala e reative de novo.');
+    }
     // Desativar um professor também bloqueia o acesso dele ao sistema (e reativar devolve).
     if (entidade === 'professores' && registro.usuarioId) {
       await this.acesso.definirAtivo(registro.usuarioId as number, ativo, autor);
@@ -111,10 +153,10 @@ export class CadastroServico {
   }
 
   /** Gestão vê todos os vínculos; professor, só os seus. */
-  async vinculosDe(usuario: Usuario) {
-    if (usuario.papel === 'gestao') return this.repositorio.listarVinculos({});
+  async vinculosDe(usuario: Usuario, somenteAnoAtual = false) {
+    if (usuario.papel === 'gestao') return this.repositorio.listarVinculos({ somenteAnoAtual });
     const professor = await this.repositorio.professorDoUsuario(usuario.id);
-    return professor ? this.repositorio.listarVinculos({ professorId: professor.id }) : [];
+    return professor ? this.repositorio.listarVinculos({ professorId: professor.id, somenteAnoAtual }) : [];
   }
 
   /** O professor só atua nas próprias turmas e disciplinas; a gestão atua em todas. */

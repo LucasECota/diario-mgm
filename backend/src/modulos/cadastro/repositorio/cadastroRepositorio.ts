@@ -68,6 +68,13 @@ export class CadastroRepositorio {
     return (await this.db(entidade).where({ id }).update(dados)) > 0;
   }
 
+  /** Turma ativa que ocupa a sala naquele ano letivo e turno, sem contar a própria turma. */
+  async turmaNaSala(salaId: number, ano: number, turno: string, excetoId?: number): Promise<{ nome: string } | undefined> {
+    const consulta = this.db('turmas').where({ sala_id: salaId, ano, turno, ativo: true });
+    if (excetoId !== undefined) consulta.whereNot('id', excetoId);
+    return consulta.first('nome');
+  }
+
   async matriculaDoAno(alunoId: number, ano: number) {
     return this.db('matriculas').where({ aluno_id: alunoId, ano }).first();
   }
@@ -97,7 +104,8 @@ export class CadastroRepositorio {
     return this.db('professores').where({ usuario_id: usuarioId, ativo: true }).first('id');
   }
 
-  async listarVinculos(filtro: { professorId?: number }): Promise<Vinculo[]> {
+  /** Com somenteAnoAtual, só as turmas do ano letivo mais recente. */
+  async listarVinculos(filtro: { professorId?: number; somenteAnoAtual?: boolean }): Promise<Vinculo[]> {
     const consulta = this.db('vinculos as v')
       .join('turmas as t', 't.id', 'v.turma_id')
       .join('disciplinas as d', 'd.id', 'v.disciplina_id')
@@ -107,6 +115,7 @@ export class CadastroRepositorio {
         't.nome as turma', 't.ano', 'd.nome as disciplina', 'p.nome as professor')
       .orderBy([{ column: 't.ano', order: 'desc' }, { column: 't.nome' }, { column: 'd.nome' }]);
     if (filtro.professorId !== undefined) consulta.where('v.professor_id', filtro.professorId);
+    if (filtro.somenteAnoAtual) consulta.where('t.ano', this.db('turmas').max('ano'));
     return consulta;
   }
 

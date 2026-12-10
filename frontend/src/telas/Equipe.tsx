@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { api, type Registro, type Usuario } from '../api';
+import { api, type Registro, type Usuario, type Vinculo } from '../api';
 import { Selo, useAcao, valores } from '../comum';
 import { useFiltro } from '../filtro';
-import { ATIVOS, Categorias, FiltroSituacao, situacaoDe, useOrdenacao } from '../listas';
+import { anoLetivoAtual, ATIVOS, Categorias, FiltroSituacao, situacaoDe, useOrdenacao } from '../listas';
 
 type Conta = Usuario & { ativo: boolean };
 type Aba = 'professores' | 'coordenacao';
@@ -12,21 +12,30 @@ interface Pessoa {
   chave: string;
   nome: string;
   funcao: string;
+  /** Turmas do ano letivo atual em que o professor leciona. */
+  turmas: string[];
   login: string;
   ativo: boolean;
   professor?: Registro;
   conta?: Conta;
 }
 
-interface Dados { professores: Registro[]; contas: Conta[]; disciplinas: Registro[] }
+interface Dados { professores: Registro[]; contas: Conta[]; disciplinas: Registro[]; turmas: Registro[]; vinculos: Vinculo[] }
 
-function professoresDe({ professores, contas }: Dados): Pessoa[] {
+/** Vínculos a criar e a remover quando o formulário do professor é salvo. */
+interface MudancaDeTurmas { adicionar: { turmaId: number; disciplinaId: number }[]; remover: number[] }
+
+const TURNOS: Record<string, string> = { manha: 'manhã', tarde: 'tarde', noite: 'noite' };
+const porNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { numeric: true });
+
+function professoresDe({ professores, contas, vinculos }: Dados): Pessoa[] {
   const cadastrados = professores.map((p): Pessoa => {
     const conta = contas.find((c) => c.id === p.usuarioId);
     return {
       chave: `professor-${p.id}`,
       nome: p.nome,
       funcao: ((p.disciplinas as string[] | undefined) ?? []).join(', '),
+      turmas: [...new Set(vinculos.filter((v) => v.professorId === p.id).map((v) => v.turma))].sort(porNome),
       login: conta?.login ?? '',
       // Com o acesso bloqueado, a pessoa conta como inativa; reativar devolve os dois.
       ativo: p.ativo && (conta?.ativo ?? true),
@@ -37,31 +46,61 @@ function professoresDe({ professores, contas }: Dados): Pessoa[] {
   // Contas de professor sem cadastro continuam à vista, para poderem ser desativadas.
   const semCadastro = contas
     .filter((c) => c.papel === 'professor' && !professores.some((p) => p.usuarioId === c.id))
-    .map((c): Pessoa => ({ chave: `conta-${c.id}`, nome: c.nome, funcao: '', login: c.login, ativo: c.ativo, conta: c }));
+    .map((c): Pessoa => ({ chave: `conta-${c.id}`, nome: c.nome, funcao: '', turmas: [], login: c.login, ativo: c.ativo, conta: c }));
   return [...cadastrados, ...semCadastro];
 }
 
 const coordenadoresDe = ({ contas }: Dados): Pessoa[] => contas
   .filter((c) => c.papel === 'gestao')
-  .map((c) => ({ chave: `conta-${c.id}`, nome: c.nome, funcao: 'Coordenação', login: c.login, ativo: c.ativo, conta: c }));
+  .map((c) => ({ chave: `conta-${c.id}`, nome: c.nome, funcao: 'Coordenação', turmas: [], login: c.login, ativo: c.ativo, conta: c }));
 
 /** Cadastro de uma pessoa nova ou edição de um professor, conforme a aba aberta. */
-function Formulario({ aba, professor, disciplinas, aoEnviar, aoCancelar }: {
-  aba: Aba; professor: Registro | null; disciplinas: Registro[];
-  aoEnviar: (dados: Record<string, string>) => void; aoCancelar: () => void;
+function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
+  aba: Aba; professor: Registro | null; dados: Dados;
+  aoEnviar: (campos: Record<string, string>, turmas: MudancaDeTurmas) => void; aoCancelar: () => void;
 }) {
+  const { disciplinas, vinculos } = dados;
+  const [disciplinaId, setDisciplinaId] = useState(String(professor?.disciplinaId ?? ''));
+  // Só o que foi marcado ou desmarcado agora, por "turma-disciplina".
+  const [marcadas, setMarcadas] = useState<Record<string, boolean>>({});
+  const proprios = vinculos.filter((v) => v.professorId === professor?.id);
+  // A disciplina escolhida e as outras que o professor já leciona, para nenhum vínculo ficar escondido.
+  const lecionadas = [...new Set([...(disciplinaId ? [Number(disciplinaId)] : []), ...proprios.map((v) => v.disciplinaId)])];
+  const ano = anoLetivoAtual(dados.turmas);
+  const turmas = dados.turmas
+    .filter((t) => t.ano === ano && (t.ativo || proprios.some((v) => v.turmaId === t.id)))
+    .sort((a, b) => porNome(a.nome, b.nome));
+  const vinculoDe = (turmaId: number, disciplina: number) => proprios.find((v) => v.turmaId === turmaId && v.disciplinaId === disciplina);
+  const marcada = (turmaId: number, disciplina: number) => marcadas[`${turmaId}-${disciplina}`] ?? Boolean(vinculoDe(turmaId, disciplina));
+
+  function mudancas(): MudancaDeTurmas {
+    const resultado: MudancaDeTurmas = { adicionar: [], remover: [] };
+    for (const disciplina of lecionadas) {
+      for (const turma of turmas) {
+        const vinculo = vinculoDe(turma.id, disciplina);
+        const quer = marcada(turma.id, disciplina);
+        if (quer && !vinculo) resultado.adicionar.push({ turmaId: turma.id, disciplinaId: disciplina });
+        if (!quer && vinculo) resultado.remover.push(vinculo.id);
+      }
+    }
+    return resultado;
+  }
+
   // A disciplina atual continua na lista mesmo se tiver sido inativada, para não se perder ao salvar.
   const opcoes = disciplinas.filter((d) => d.ativo || d.id === professor?.disciplinaId);
   const titulo = professor ? `Editar ${professor.nome}` : aba === 'professores' ? 'Novo professor' : 'Novo coordenador';
   return (
     <section id="formulario-equipe" aria-labelledby="titulo-formulario">
       <h3 id="titulo-formulario">{titulo}</h3>
-      <form onSubmit={(evento: FormEvent<HTMLFormElement>) => aoEnviar(valores(evento))}>
+      <form onSubmit={(evento: FormEvent<HTMLFormElement>) => aoEnviar(valores(evento), mudancas())}>
         <label>Nome<input name="nome" required autoFocus autoComplete="off" defaultValue={professor?.nome} /></label>
         {aba === 'professores' && (
           <label>
             Disciplina
-            <select name="disciplinaId" required={!professor || Boolean(professor.disciplinaId)} defaultValue={String(professor?.disciplinaId ?? '')}>
+            <select
+              name="disciplinaId" required={!professor || Boolean(professor.disciplinaId)}
+              value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)}
+            >
               <option value="">Escolha…</option>
               {opcoes.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
             </select>
@@ -78,6 +117,31 @@ function Formulario({ aba, professor, disciplinas, aoEnviar, aoCancelar }: {
             </label>
           </>
         )}
+        {aba === 'professores' && lecionadas.length === 0 && (
+          <p className="dica turmas-do-professor">Escolha a disciplina para marcar as turmas em que o professor leciona.</p>
+        )}
+        {aba === 'professores' && lecionadas.map((disciplina) => (
+          <fieldset key={disciplina} className="turmas-do-professor">
+            <legend>Turmas em que leciona {disciplinas.find((d) => d.id === disciplina)?.nome} ({ano || 'ano atual'})</legend>
+            {turmas.length === 0 && <p className="dica">Antes, cadastre uma turma em Cadastros.</p>}
+            <div>
+              {turmas.map((t) => {
+                const outro = vinculos.find((v) => v.turmaId === t.id && v.disciplinaId === disciplina && v.professorId !== professor?.id);
+                return (
+                  <label key={t.id} className="marca">
+                    <input
+                      type="checkbox" disabled={Boolean(outro)} checked={!outro && marcada(t.id, disciplina)}
+                      onChange={(e) => setMarcadas((antes) => ({ ...antes, [`${t.id}-${disciplina}`]: e.target.checked }))}
+                    />
+                    <span>
+                      {t.nome} <span className="dica">· {outro ? `já é de ${outro.professor}` : TURNOS[String(t.turno)]}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
         <div className="botoes">
           <button type="submit">{professor ? 'Salvar alterações' : 'Cadastrar'}</button>
           <button type="button" onClick={aoCancelar}>Cancelar</button>
@@ -107,16 +171,18 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
     extra: <FiltroSituacao valor={situacao} opcoes={ATIVOS} aoEscolher={setSituacao} />,
   });
   const { ordenar, cabecalho } = useOrdenacao<Pessoa>({
-    nome: (p) => p.nome, funcao: (p) => p.funcao, login: (p) => p.login, situacao: situacaoDe,
+    nome: (p) => p.nome, funcao: (p) => p.funcao, turmas: (p) => p.turmas.length || null, login: (p) => p.login, situacao: situacaoDe,
   }, 'nome');
 
   const buscar = useCallback(async () => {
-    const [professores, contas, disciplinas] = await Promise.all([
+    const [professores, contas, disciplinas, turmas, vinculos] = await Promise.all([
       api<Registro[]>('GET', '/professores'),
       api<Conta[]>('GET', '/acesso/usuarios'),
       api<Registro[]>('GET', '/disciplinas'),
+      api<Registro[]>('GET', '/turmas'),
+      api<Vinculo[]>('GET', '/vinculos?atual=1'),
     ]);
-    setDados({ professores, contas, disciplinas });
+    setDados({ professores, contas, disciplinas, turmas, vinculos });
   }, []);
 
   useEffect(() => {
@@ -131,15 +197,28 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
       await buscar();
     }, sucesso);
 
-  function salvar(campos: Record<string, string>) {
+  /** Salva o cadastro e depois as turmas; se elas falharem, avisa que o cadastro já foi salvo. */
+  async function salvarProfessor(cadastro: () => Promise<Registro>, turmas: MudancaDeTurmas) {
+    const professor = await cadastro();
+    try {
+      for (const id of turmas.remover) await api('PATCH', `/vinculos/${id}/inativar`);
+      for (const vinculo of turmas.adicionar) await api('POST', '/vinculos', { ...vinculo, professorId: professor.id });
+    } catch (e) {
+      setFormulario(null);
+      await buscar();
+      throw new Error(`O cadastro de ${professor.nome} foi salvo, mas as turmas não: ${(e as Error).message}`);
+    }
+  }
+
+  function salvar(campos: Record<string, string>, turmas: MudancaDeTurmas) {
     const disciplinaId = campos.disciplinaId ? Number(campos.disciplinaId) : undefined;
     const fechar = () => setFormulario(null);
     if (formulario && formulario !== 'novo') {
       // O PUT substitui todos os campos: sem o usuarioId, o professor perderia a conta de acesso.
       const corpo = { nome: campos.nome, disciplinaId, usuarioId: formulario.usuarioId ?? undefined };
-      void alterar(() => api('PUT', `/professores/${formulario.id}`, corpo), 'Alterações salvas.', fechar);
+      void alterar(() => salvarProfessor(() => api<Registro>('PUT', `/professores/${formulario.id}`, corpo), turmas), 'Alterações salvas.', fechar);
     } else if (aba === 'professores') {
-      void alterar(() => api('POST', '/professores', { ...campos, disciplinaId }), 'Professor cadastrado.', fechar);
+      void alterar(() => salvarProfessor(() => api<Registro>('POST', '/professores', { ...campos, disciplinaId }), turmas), 'Professor cadastrado.', fechar);
     } else {
       void alterar(() => api('POST', '/acesso/usuarios', { ...campos, papel: 'gestao' }), 'Coordenador cadastrado.', fechar);
     }
@@ -169,10 +248,10 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
         </button>
       </div>
 
-      {formulario && (
+      {formulario && dados && (
         <Formulario
           key={`${aba}-${formulario === 'novo' ? 'novo' : formulario.id}`}
-          aba={aba} professor={formulario === 'novo' ? null : formulario} disciplinas={dados?.disciplinas ?? []}
+          aba={aba} professor={formulario === 'novo' ? null : formulario} dados={dados}
           aoEnviar={salvar} aoCancelar={() => setFormulario(null)}
         />
       )}
@@ -186,6 +265,7 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
               <tr>
                 {cabecalho('nome', 'Nome')}
                 {cabecalho('funcao', aba === 'professores' ? 'Disciplina(s)' : 'Função')}
+                {aba === 'professores' && cabecalho('turmas', 'Turmas')}
                 {cabecalho('login', 'Login')}
                 {cabecalho('situacao', 'Situação')}
                 <th className="acoes">Ações</th>
@@ -198,6 +278,9 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
                   <tr key={p.chave} className={p.ativo ? '' : 'inativo'}>
                     <td>{p.nome}{propria && <span className="dica"> (você)</span>}</td>
                     <td>{aba === 'professores' && !p.professor ? <Selo texto="sem cadastro" /> : (p.funcao || '—')}</td>
+                    {aba === 'professores' && (
+                      <td>{p.turmas.length === 0 ? '—' : <><strong>{p.turmas.length}</strong> <span className="dica">· {p.turmas.join(', ')}</span></>}</td>
+                    )}
                     <td>{p.login || '—'}</td>
                     <td><Selo texto={situacaoDe(p)} /></td>
                     <td className="acoes">

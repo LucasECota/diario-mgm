@@ -183,6 +183,9 @@ input[type='checkbox'] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
 .barra-equipe .categorias > span { display: none; }
 #formulario-equipe h3 { margin-top: 0; }
 #formulario-equipe .botoes { grid-column: 1 / -1; margin-top: 0; }
+.turmas-do-professor { grid-column: 1 / -1; }
+.turmas-do-professor > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.turmas-do-professor label.marca:has(input:disabled) { cursor: not-allowed; }
 
 /* ---------- Lista de presença ---------- */
 fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); padding: 0.5rem; margin: 0; }

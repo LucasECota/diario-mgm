@@ -6,7 +6,7 @@ const PERMISSOES = {
   gestao: [
     'Cadastrar e inativar alunos, turmas, disciplinas e salas',
     'Cadastrar, editar e desativar professores e coordenadores, na página Equipe',
-    'Matricular alunos e definir o professor de cada disciplina',
+    'Matricular alunos, em Cadastros, e definir as turmas de cada professor, na página Equipe',
     'Corrigir chamadas e lançar notas de qualquer turma',
     'Fechar bimestres e aprovar pedidos de liberação',
     'Emitir boletins e históricos escolares',
@@ -25,7 +25,7 @@ export function Perfil({ usuario }: { usuario: Usuario }) {
   const professor = usuario.papel === 'professor';
 
   useEffect(() => {
-    if (professor) void executar(async () => setVinculos(await api<Vinculo[]>('GET', '/vinculos')));
+    if (professor) void executar(async () => setVinculos(await api<Vinculo[]>('GET', '/vinculos?atual=1')));
   }, [professor, executar]);
 
   const anos = [...new Set(vinculos.map((v) => v.ano))];

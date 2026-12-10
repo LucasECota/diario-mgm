@@ -36,7 +36,9 @@ const tratarErros: ErrorRequestHandler = (erro, _req, res, _next) => {
     res.status(400).json({ erro: 'JSON inválido.' });
     return;
   }
-  const doBanco = ERROS_DO_BANCO[erro?.code];
+  const doBanco = erro?.constraint === 'turmas_sala_ocupada'
+    ? ([409, 'Essa sala acabou de ser ocupada por outra turma. Escolha outra sala.'] as const)
+    : ERROS_DO_BANCO[erro?.code];
   if (doBanco) {
     res.status(doBanco[0]).json({ erro: doBanco[1] });
     return;
