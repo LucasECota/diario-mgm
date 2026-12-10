@@ -65,7 +65,8 @@ function tabela(linhas: PaginaPdf['tabela']) {
       widths: ['*', ...linhas[0].slice(1).map(() => 'auto')],
       body: linhas.map((linha, n) => linha.map((c, i) => ({
         text: c.texto,
-        bold: n === 0 || c.alerta,
+        // Notas em negrito (as abaixo da média também, em vermelho).
+        bold: n === 0 || c.alerta || (i > 0 && /^\d+(,\d+)?\*?$/.test(c.texto)),
         color: n === 0 ? '#ffffff' : c.alerta ? VERMELHO : undefined,
         fillColor: n === 0 ? AZUL : n % 2 === 0 ? AZUL_CLARO : undefined,
         alignment: i === 0 ? 'left' : 'center',
