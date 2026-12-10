@@ -103,8 +103,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
     const ok = await executar(() => corrigindo
       ? api('PUT', `/chamadas/${corrigindo.id}`, { presencas, justificativa: dados.justificativa })
       : api('POST', '/chamadas', {
-        turmaId: atual!.turmaId, disciplinaId: atual!.disciplinaId, data: dados.data,
-        aula: Number(dados.aula), presencas,
+        turmaId: atual!.turmaId, disciplinaId: atual!.disciplinaId, data: dados.data, presencas,
       }), 'Chamada salva.');
     if (ok) {
       setAulas(await api('GET', `/chamadas?turmaId=${atual!.turmaId}&disciplinaId=${atual!.disciplinaId}`));
@@ -138,7 +137,6 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
           ) : (
             <>
               <label>Data<input name="data" type="date" defaultValue={hoje()} required /></label>
-              <label>Aula do dia<input name="aula" type="number" min={1} max={10} defaultValue={1} required /></label>
             </>
           )}
           <fieldset>
