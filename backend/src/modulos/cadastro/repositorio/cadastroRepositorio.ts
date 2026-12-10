@@ -119,6 +119,15 @@ export class CadastroRepositorio {
     return consulta;
   }
 
+  /** Turmas daquele ano letivo em que o professor tem vínculo ativo, sem repetição. */
+  async turmasDoProfessor(professorId: number, ano: number): Promise<number[]> {
+    const linhas = await this.db('vinculos as v')
+      .join('turmas as t', 't.id', 'v.turma_id')
+      .where({ 'v.professor_id': professorId, 'v.ativo': true, 't.ano': ano })
+      .distinct('v.turma_id as turmaId');
+    return linhas.map((l) => l.turmaId as number);
+  }
+
   async vinculoAtivo(turmaId: number, disciplinaId: number): Promise<{ id: number; professorId: number } | undefined> {
     return this.db('vinculos')
       .where({ turma_id: turmaId, disciplina_id: disciplinaId, ativo: true })

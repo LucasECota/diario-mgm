@@ -26,6 +26,8 @@ interface Dados { professores: Registro[]; contas: Conta[]; disciplinas: Registr
 /** Vínculos a criar e a remover quando o formulário do professor é salvo. */
 interface MudancaDeTurmas { adicionar: { turmaId: number; disciplinaId: number }[]; remover: number[] }
 
+/** Mesmo limite que a API aplica; várias disciplinas na mesma turma contam uma vez. */
+const MAXIMO_DE_TURMAS = 6;
 const TURNOS: Record<string, string> = { manha: 'manhã', tarde: 'tarde', noite: 'noite' };
 const porNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { numeric: true });
 
@@ -74,6 +76,10 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
   const vinculoDe = (turmaId: number, disciplina: number) => proprios.find((v) => v.turmaId === turmaId && v.disciplinaId === disciplina);
   const marcada = (turmaId: number, disciplina: number) => marcadas[`${turmaId}-${disciplina}`] ?? Boolean(vinculoDe(turmaId, disciplina));
 
+  // Turmas distintas que o professor terá se o formulário for salvo como está.
+  const escolhidas = new Set(turmas.filter((t) => lecionadas.some((d) => marcada(t.id, d))).map((t) => t.id));
+  const noLimite = escolhidas.size >= MAXIMO_DE_TURMAS;
+
   function mudancas(): MudancaDeTurmas {
     const resultado: MudancaDeTurmas = { adicionar: [], remover: [] };
     for (const disciplina of lecionadas) {
@@ -121,6 +127,12 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
         {aba === 'professores' && lecionadas.length === 0 && (
           <p className="dica turmas-do-professor">Escolha a disciplina para marcar as turmas em que o professor leciona.</p>
         )}
+        {aba === 'professores' && lecionadas.length > 0 && (
+          <p className="dica turmas-do-professor" role="status">
+            <strong>{escolhidas.size} de {MAXIMO_DE_TURMAS} turmas</strong>
+            {noLimite && ' · limite atingido: para marcar outra turma, desmarque uma.'}
+          </p>
+        )}
         {aba === 'professores' && lecionadas.map((disciplina) => (
           <fieldset key={disciplina} className="turmas-do-professor">
             <legend>Turmas em que leciona {disciplinas.find((d) => d.id === disciplina)?.nome} ({ano || 'ano atual'})</legend>
@@ -128,10 +140,12 @@ function Formulario({ aba, professor, dados, aoEnviar, aoCancelar }: {
             <div>
               {turmas.map((t) => {
                 const outro = vinculos.find((v) => v.turmaId === t.id && v.disciplinaId === disciplina && v.professorId !== professor?.id);
+                const escolhida = !outro && marcada(t.id, disciplina);
+                const semVaga = !escolhida && noLimite && !escolhidas.has(t.id);
                 return (
                   <label key={t.id} className="marca">
                     <input
-                      type="checkbox" disabled={Boolean(outro)} checked={!outro && marcada(t.id, disciplina)}
+                      type="checkbox" disabled={Boolean(outro) || semVaga} checked={escolhida}
                       onChange={(e) => setMarcadas((antes) => ({ ...antes, [`${t.id}-${disciplina}`]: e.target.checked }))}
                     />
                     <span>

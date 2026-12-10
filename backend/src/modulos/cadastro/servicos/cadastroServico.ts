@@ -4,6 +4,7 @@ import { inteiro, objeto } from '../../../validacao';
 import type { Usuario } from '../../acesso/dominio/usuario';
 import type { AcessoServico } from '../../acesso/servicos/acessoServico';
 import { ENTIDADES, type Entidade } from '../dominio/entidades';
+import { cabeMaisUmaTurma, MAXIMO_DE_TURMAS_POR_PROFESSOR } from '../dominio/vinculo';
 import type { CadastroRepositorio, Registro } from '../repositorio/cadastroRepositorio';
 
 const NOMES_DOS_TURNOS: Record<string, string> = { manha: 'manhã', tarde: 'tarde', noite: 'noite' };
@@ -144,6 +145,12 @@ export class CadastroServico {
     const professor = await this.buscarAtivo('professores', inteiro(e.professorId, 'professor'));
     if (await this.repositorio.vinculoAtivo(turma.id, disciplina.id)) {
       throw new ErroConflito('Essa turma já tem professor para essa disciplina.');
+    }
+    const ano = turma.ano as number;
+    if (!cabeMaisUmaTurma(await this.repositorio.turmasDoProfessor(professor.id, ano), turma.id)) {
+      throw new ErroConflito(
+        `${String(professor.nome)} já leciona em ${MAXIMO_DE_TURMAS_POR_PROFESSOR} turmas em ${ano}, que é o máximo por professor. Retire uma turma ou escolha outro professor.`,
+      );
     }
     return { id: await this.repositorio.inserirVinculo(turma.id, disciplina.id, professor.id) };
   }
