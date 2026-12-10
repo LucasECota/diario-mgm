@@ -24,6 +24,7 @@ export const ENTIDADES = {
     return {
       nome: texto(o.nome, 'nome'),
       usuario_id: opcional(o.usuarioId, (v) => inteiro(v, 'conta de usuário')),
+      disciplina_id: opcional(o.disciplinaId, (v) => inteiro(v, 'disciplina')),
     };
   },
   turmas: (e: unknown): Dados => {
