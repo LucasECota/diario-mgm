@@ -22,6 +22,36 @@ export class CadastroRepositorio {
     return (await this.consulta(entidade).orderBy('nome').orderBy('id')).map(camel);
   }
 
+  /** Alunos com a turma da matrícula mais recente (nula para quem nunca foi matriculado). */
+  async listarAlunosComTurma(): Promise<Registro[]> {
+    const [alunos, matriculas] = await Promise.all([
+      this.listar('alunos'),
+      this.db('matriculas as m')
+        .join('turmas as t', 't.id', 'm.turma_id')
+        .distinctOn('m.aluno_id')
+        .select('m.aluno_id as alunoId', 't.id as turmaId', 't.nome as turma', 'm.ano as turmaAno')
+        .orderBy([{ column: 'm.aluno_id' }, { column: 'm.ano', order: 'desc' }]),
+    ]);
+    const porAluno = new Map(matriculas.map(({ alunoId, ...turma }) => [alunoId, turma]));
+    return alunos.map((a) => ({ ...a, ...(porAluno.get(a.id) ?? { turmaId: null, turma: null, turmaAno: null }) }));
+  }
+
+  /** Professores com as disciplinas dos vínculos ativos, em ordem alfabética. */
+  async listarProfessoresComDisciplinas(): Promise<Registro[]> {
+    const [professores, vinculos] = await Promise.all([
+      this.listar('professores'),
+      this.db('vinculos as v')
+        .join('disciplinas as d', 'd.id', 'v.disciplina_id')
+        .where('v.ativo', true)
+        .distinct('v.professor_id as professorId', 'd.nome as disciplina')
+        .orderBy('disciplina'),
+    ]);
+    return professores.map((p) => ({
+      ...p,
+      disciplinas: vinculos.filter((v) => v.professorId === p.id).map((v) => v.disciplina as string),
+    }));
+  }
+
   async buscar(entidade: Entidade, id: number): Promise<Registro | undefined> {
     const linha = await this.consulta(entidade).where({ id }).first();
     return linha && camel(linha);

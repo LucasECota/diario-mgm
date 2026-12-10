@@ -12,7 +12,10 @@ export class CadastroServico {
     private readonly acesso: AcessoServico,
   ) {}
 
+  /** A listagem traz o que a tela usa para separar por categoria: turma do aluno e disciplinas do professor. */
   listar(entidade: Entidade) {
+    if (entidade === 'alunos') return this.repositorio.listarAlunosComTurma();
+    if (entidade === 'professores') return this.repositorio.listarProfessoresComDisciplinas();
     return this.repositorio.listar(entidade);
   }
 
