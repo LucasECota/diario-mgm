@@ -67,7 +67,7 @@ Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma cha
 
 ### Histórias implementadas
 
-- **H01 — Cadastros:** alunos, professores, turmas, disciplinas e salas; matrícula por ano; vínculo de professor.
+- **H01 — Cadastros:** alunos, turmas, disciplinas e salas (em **Cadastros**); professores e coordenadores (em **Equipe**); matrícula por ano; vínculo de professor.
 - **H02 — Chamada:** uma por aula; correção pela gestão, com justificativa.
 - **H04 — Notas:** quatro bimestres de 25 pontos, recuperação, período fechado e liberação.
 - **H05 — Boletim em PDF:** de um aluno ou da turma toda.
@@ -75,7 +75,7 @@ Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma cha
 
 ### Roteiro sugerido
 
-1. **H01:** entre como `coordenacao`. Em **Cadastros**, cadastre um aluno e busque pelo nome. Em **Matrículas e vínculos**, matricule-o na turma de demonstração.
+1. **H01:** entre como `coordenacao`. Em **Cadastros**, cadastre um aluno e busque pelo nome. Em **Equipe**, veja os professores e a coordenação (**Adicionar pessoa** cria o cadastro e o login). Em **Matrículas e vínculos**, matricule o aluno na turma de demonstração.
 2. **H02:** saia e entre como `prof.demo`. Em **Chamada**, escolha a turma, use a **aula 2**, marque uma falta e salve. Clique na chamada salva para ver presentes e faltosos.
 3. **H04:** em **Notas**, altere a nota de um aluno. Lance, por exemplo, nota 10 e recuperação 20: o bimestre fica com 15. Veja também **Ano todo**.
 4. **Período fechado:** como `coordenacao`, feche um bimestre em **Períodos**. Como `prof.demo`, tente alterar a nota e peça a liberação em **Notas**. Como `coordenacao`, aprove. Como `prof.demo`, altere com justificativa.

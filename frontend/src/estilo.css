@@ -60,8 +60,8 @@ button {
 button:hover:not(:disabled) { background: var(--azul-50); border-color: var(--azul-600); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
-button[type='submit'] { background: var(--azul-600); border-color: var(--azul-600); color: #fff; box-shadow: 0 2px 6px rgb(18 89 184 / 30%); }
-button[type='submit']:hover:not(:disabled) { background: var(--azul-700); border-color: var(--azul-700); }
+button[type='submit'], button.principal { background: var(--azul-600); border-color: var(--azul-600); color: #fff; box-shadow: 0 2px 6px rgb(18 89 184 / 30%); }
+button[type='submit']:hover:not(:disabled), button.principal:hover:not(:disabled) { background: var(--azul-700); border-color: var(--azul-700); }
 button.perigo { color: var(--perigo); border-color: #e3b4b5; }
 button.perigo:hover:not(:disabled) { background: var(--perigo-claro); border-color: var(--perigo); }
 button.pequeno { min-height: 2.25rem; padding: 0.25rem 0.8rem; font-size: 0.9rem; }
@@ -176,6 +176,13 @@ input[type='checkbox'] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
 .categorias .sub { margin: 0; }
 .categorias .total { font-size: 0.75rem; font-weight: 700; min-width: 1.6rem; padding: 0 0.35rem; border-radius: 999px; background: rgb(255 255 255 / 75%); color: var(--texto-suave); }
 .categorias button[aria-pressed='true'] .total { background: var(--azul-600); color: #fff; }
+
+/* Equipe: abas à esquerda e o botão de adicionar à direita. O rótulo das abas fica só para leitores de tela. */
+.barra-equipe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.barra-equipe .categorias { margin: 0; }
+.barra-equipe .categorias > span { display: none; }
+#formulario-equipe h3 { margin-top: 0; }
+#formulario-equipe .botoes { grid-column: 1 / -1; margin-top: 0; }
 
 /* ---------- Lista de presença ---------- */
 fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); padding: 0.5rem; margin: 0; }

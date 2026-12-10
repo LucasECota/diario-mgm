@@ -4,9 +4,9 @@ import { Selo, useAcao } from '../comum';
 
 const PERMISSOES = {
   gestao: [
-    'Cadastrar e desativar alunos, professores, turmas, disciplinas e salas',
+    'Cadastrar e inativar alunos, turmas, disciplinas e salas',
+    'Cadastrar, editar e desativar professores e coordenadores, na página Equipe',
     'Matricular alunos e definir o professor de cada disciplina',
-    'Criar e desativar contas de acesso',
     'Corrigir chamadas e lançar notas de qualquer turma',
     'Fechar bimestres e aprovar pedidos de liberação',
     'Emitir boletins e históricos escolares',

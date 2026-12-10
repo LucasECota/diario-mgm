@@ -62,6 +62,9 @@ export function Categorias({ rotulo, opcoes, atual, aoEscolher }: {
   );
 }
 
+export const situacaoDe = (r: { ativo: boolean }) => (r.ativo ? 'ativo' : 'inativo');
+export const ATIVOS: [string, string][] = [['ativo', 'Ativos'], ['inativo', 'Inativos']];
+
 /** Lista suspensa para filtrar por situação; o valor vazio mostra todas. */
 export function FiltroSituacao({ valor, opcoes, aoEscolher }: {
   valor: string; opcoes: [string, string][]; aoEscolher: (valor: string) => void;
