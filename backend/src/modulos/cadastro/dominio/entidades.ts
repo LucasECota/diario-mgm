@@ -3,7 +3,7 @@ import { ErroValidacao } from '../../../erros';
 import { data, inteiro, objeto, texto } from '../../../validacao';
 import { validarNovoAluno } from './aluno';
 
-export const TURNOS = ['manha', 'tarde', 'noite'] as const;
+export const TURNOS = ['manha', 'tarde'] as const;
 
 type Dados = Record<string, string | number | null>;
 

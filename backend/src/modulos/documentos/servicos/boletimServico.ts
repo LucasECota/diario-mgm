@@ -18,7 +18,7 @@ export interface Solicitante {
   papel: 'gestao' | 'professor';
 }
 
-const TURNOS: Record<string, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
+const TURNOS: Record<string, string> = { manha: 'Manhã', tarde: 'Tarde' };
 
 const emissao = (): Emissao => ({
   brasao: BRASAO,

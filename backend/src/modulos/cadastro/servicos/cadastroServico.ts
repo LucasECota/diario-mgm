@@ -7,7 +7,7 @@ import { ENTIDADES, type Entidade } from '../dominio/entidades';
 import { cabeMaisUmaTurma, MAXIMO_DE_TURMAS_POR_PROFESSOR } from '../dominio/vinculo';
 import type { CadastroRepositorio, Registro } from '../repositorio/cadastroRepositorio';
 
-const NOMES_DOS_TURNOS: Record<string, string> = { manha: 'manhã', tarde: 'tarde', noite: 'noite' };
+const NOMES_DOS_TURNOS: Record<string, string> = { manha: 'manhã', tarde: 'tarde' };
 
 export class CadastroServico {
   constructor(

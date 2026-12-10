@@ -41,7 +41,7 @@ function campos(entidade: string, turmas: Registro[], editando: Registro | null)
   }
 }
 
-const TURNOS: Record<string, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
+const TURNOS: Record<string, string> = { manha: 'Manhã', tarde: 'Tarde' };
 
 /** Pergunta feita antes de excluir, dizendo o que sai junto com o registro. */
 const CONFIRMACAO: Record<string, (nome: string) => string> = {

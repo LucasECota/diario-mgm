@@ -30,6 +30,11 @@ describe('limite de turmas por professor', () => {
     await dono.destroy();
   });
 
+  it('só aceita turma de manhã ou à tarde', async () => {
+    const r = await api.post('/turmas').send({ nome: `${marca} noturna`, ano: 2026, turno: 'noite' });
+    expect(r.status).toBe(400);
+  });
+
   it('recusa a 7ª turma do ano, mas aceita outra disciplina, outro ano e a troca de turma', async () => {
     const professorId = await criar('/professores', { nome: 'Professor Lotado', login: `${marca}.prof`, senha: 'senha-ficticia' });
     const disciplinaId = await criar('/disciplinas', { nome: `${marca} primeira` });

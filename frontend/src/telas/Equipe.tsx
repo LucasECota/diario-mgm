@@ -28,7 +28,7 @@ interface MudancaDeTurmas { adicionar: { turmaId: number; disciplinaId: number }
 
 /** Mesmo limite que a API aplica; várias disciplinas na mesma turma contam uma vez. */
 const MAXIMO_DE_TURMAS = 6;
-const TURNOS: Record<string, string> = { manha: 'manhã', tarde: 'tarde', noite: 'noite' };
+const TURNOS: Record<string, string> = { manha: 'manhã', tarde: 'tarde' };
 const porNome = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { numeric: true });
 
 function professoresDe({ professores, contas, vinculos }: Dados): Pessoa[] {
