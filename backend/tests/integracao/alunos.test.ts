@@ -7,6 +7,7 @@ describe('API /alunos (integração: rota, serviço, repositório e PostgreSQL)'
   let dono: Knex;
   let app: Knex;
   let token: string;
+  let turmaId: number;
 
   // A API de alunos é restrita à gestão: o teste entra antes com uma conta fictícia.
   const apiDaGestao = () => {
@@ -21,13 +22,19 @@ describe('API /alunos (integração: rota, serviço, repositório e PostgreSQL)'
     acesso = criarAcesso(app);
     await acesso.garantirGestao('gestao.teste', 'senha-ficticia-teste');
     ({ token } = await acesso.entrar({ login: 'gestao.teste', senha: 'senha-ficticia-teste' }));
+    [{ id: turmaId }] = await dono('turmas').insert({ nome: `alunos${Date.now()}`, ano: 2026, turno: 'manha' }).returning('id');
   });
 
-  beforeEach(async () => {
+  const apagarAlunos = async () => {
+    await dono('matriculas').del();
     await dono('alunos').del();
-  });
+  };
+
+  beforeEach(apagarAlunos);
 
   afterAll(async () => {
+    await apagarAlunos();
+    await dono('turmas').where({ id: turmaId }).del();
     await app.destroy();
     await dono.destroy();
   });
@@ -35,7 +42,7 @@ describe('API /alunos (integração: rota, serviço, repositório e PostgreSQL)'
   it('cadastra um aluno fictício e o lista', async () => {
     const api = apiDaGestao();
 
-    const criado = await api.post('/alunos').send({ nome: 'Aluno Ficticio Teste' });
+    const criado = await api.post('/alunos').send({ nome: 'Aluno Ficticio Teste', turmaId });
     expect(criado.status).toBe(201);
     expect(criado.body).toMatchObject({ nome: 'Aluno Ficticio Teste' });
     expect(typeof criado.body.id).toBe('number');
@@ -52,6 +59,16 @@ describe('API /alunos (integração: rota, serviço, repositório e PostgreSQL)'
     const resposta = await api.post('/alunos').send({ nome: '  ' });
     expect(resposta.status).toBe(400);
     expect(resposta.body.erro).toMatch(/obrigatório/);
+
+    expect((await api.get('/alunos')).body).toEqual([]);
+  });
+
+  it.each([undefined, null, ''])('responde 400 para aluno sem turma (%p) e não grava nada', async (semTurma) => {
+    const api = apiDaGestao();
+
+    const resposta = await api.post('/alunos').send({ nome: 'Aluno Sem Turma', turmaId: semTurma });
+    expect(resposta.status).toBe(400);
+    expect(resposta.body.erro).toMatch(/Escolha a turma/);
 
     expect((await api.get('/alunos')).body).toEqual([]);
   });

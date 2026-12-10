@@ -104,7 +104,8 @@ describe('boletim e histórico em PDF', () => {
 
   it('explica quando não há o que gerar', async () => {
     const vazia = await c.criar('/turmas', { nome: 'Vazia', ano: ANO, turno: 'tarde' });
-    const semMatricula = await c.criar('/alunos', { nome: 'Sem Matricula' });
+    // A API não cadastra aluno sem turma, mas pode haver registros antigos assim.
+    const [{ id: semMatricula }] = await c.dono('alunos').insert({ nome: 'Sem Matricula' }).returning('id');
     expect((await c.gestao.get(`/documentos/boletim?turmaId=${vazia}`)).status).toBe(400);
     expect((await c.gestao.get(`/documentos/boletim?turmaId=${t.turmaId}&alunoId=${semMatricula}`)).status).toBe(404);
     expect((await c.gestao.get(`/documentos/historico?alunoId=${semMatricula}`)).status).toBe(404);

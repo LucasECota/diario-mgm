@@ -63,12 +63,15 @@ export class CadastroServico {
     }
   }
 
-  /** Com turmaId, o aluno já nasce matriculado. A turma é conferida antes, para não sobrar aluno sem matrícula. */
+  /** Todo aluno nasce matriculado. A turma é conferida antes, para não sobrar aluno sem matrícula. */
   private async criarAluno(entrada: unknown, dados: object) {
     const { turmaId } = objeto(entrada);
-    const turma = turmaId === undefined ? null : await this.buscarAtivo('turmas', inteiro(turmaId, 'turma'));
+    if (turmaId === undefined || turmaId === null || turmaId === '') {
+      throw new ErroValidacao('Escolha a turma do aluno: não dá para cadastrar um aluno sem turma.');
+    }
+    const turma = await this.buscarAtivo('turmas', inteiro(turmaId, 'turma'));
     const aluno = await this.repositorio.inserir('alunos', dados);
-    if (turma) await this.repositorio.inserirMatricula(aluno.id, turma.id, turma.ano as number);
+    await this.repositorio.inserirMatricula(aluno.id, turma.id, turma.ano as number);
     return aluno;
   }
 

@@ -33,9 +33,7 @@ await chamar('POST', '/vinculos', { turmaId: turma.id, disciplinaId: disciplina.
 
 const alunos = [];
 for (const nome of ['Ana Clara Ribeiro', 'Bernardo Lopes', 'Cecília Andrade', 'Davi Nogueira', 'Eduarda Pimentel']) {
-  const aluno = await chamar('POST', '/alunos', { nome });
-  await chamar('POST', '/matriculas', { alunoId: aluno.id, turmaId: turma.id });
-  alunos.push(aluno);
+  alunos.push(await chamar('POST', '/alunos', { nome, turmaId: turma.id }));
 }
 
 await entrar('prof.demo', SENHA_PROFESSOR);
