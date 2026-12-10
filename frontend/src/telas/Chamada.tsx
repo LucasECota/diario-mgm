@@ -34,6 +34,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
   const [aulas, setAulas] = useState<Aula[]>([]);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [corrigindo, setCorrigindo] = useState<Aula | null>(null);
+  const [fechada, setFechada] = useState(false); // a lista de presença some depois de salvar
   const { executar, mensagem } = useAcao();
   const [vista, setVista] = useState<{ aulaId: number; linhas: Linha[] } | null>(null);
   const gestao = usuario.papel === 'gestao';
@@ -49,6 +50,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
   const carregar = useCallback(() => executar(async () => {
     const minha = ++carga.current;
     setCorrigindo(null);
+    setFechada(false);
     setVista(null);
     setLinhas([]);
     setAulas([]);
@@ -107,7 +109,15 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
     if (ok) {
       setAulas(await api('GET', `/chamadas?turmaId=${atual!.turmaId}&disciplinaId=${atual!.disciplinaId}`));
       setCorrigindo(null);
+      setFechada(true);
+      alunos.limpar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  }
+
+  function novaChamada() {
+    setLinhas(linhas.map((l) => ({ ...l, presente: true })));
+    setFechada(false);
   }
 
   return (
@@ -115,7 +125,10 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
       {seletor}
       {mensagem}
       {!atual && <p className="vazio">Escolha a turma e a disciplina para começar.</p>}
-      {atual && (!gestao || corrigindo) && (
+      {atual && !gestao && fechada && (
+        <button type="button" className="editar" onClick={novaChamada}><Icone nome="adicionar" />Nova chamada</button>
+      )}
+      {atual && (corrigindo || (!gestao && !fechada)) && (
         <form className="coluna" onSubmit={salvar}>
           {corrigindo ? (
             <>
