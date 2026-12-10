@@ -12,14 +12,14 @@ const hoje = () => new Intl.DateTimeFormat('en-CA').format(new Date());
 
 function Detalhe({ linhas }: { linhas: Linha[] }) {
   const grupos = [
-    { titulo: 'Faltaram', nomes: linhas.filter((l) => !l.presente), selo: 'falta' },
-    { titulo: 'Presentes', nomes: linhas.filter((l) => l.presente), selo: 'presente' },
+    { titulo: 'Faltaram', nomes: linhas.filter((l) => !l.presente) },
+    { titulo: 'Presentes', nomes: linhas.filter((l) => l.presente) },
   ];
   return (
     <div className="detalhe">
       {grupos.map((g) => (
         <section key={g.titulo}>
-          <h4><Selo texto={g.selo} /> {g.titulo} ({g.nomes.length})</h4>
+          <h4>{g.titulo} ({g.nomes.length})</h4>
           {g.nomes.length === 0
             ? <p className="dica">Ninguém.</p>
             : <ul>{g.nomes.map((l) => <li key={l.alunoId}>{l.nome}</li>)}</ul>}
