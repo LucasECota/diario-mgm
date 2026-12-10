@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Usuario } from '../api';
 import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia, useVinculos, valores } from '../comum';
 import { useFiltro } from '../filtro';
+import { FiltroSituacao, useOrdenacao } from '../listas';
 import { AnoTodo } from './AnoTodo';
 import { Boletim } from './Boletim';
 
@@ -12,6 +13,8 @@ interface Linha {
 }
 
 const numero = (v: string) => (v === '' ? null : Number(v.replace(',', '.')));
+const SITUACOES: [string, string][] = [['aprovado', 'Aprovados'], ['reprovado', 'Reprovados'], ['em andamento', 'Em andamento']];
+const doBimestre = (n: number) => (l: Linha) => l.bimestres.find((b) => b.bimestre === n)?.valida;
 
 export function Notas({ usuario }: { usuario: Usuario }) {
   const [visao, setVisao] = useState<'disciplina' | 'ano' | 'boletim'>('disciplina');
@@ -35,7 +38,15 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
   const { atual, seletor } = useVinculos();
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const { executar, mensagem } = useAcao();
-  const filtro = useFiltro(linhas, (l) => l.nome, 'Buscar aluno');
+  const [situacao, setSituacao] = useState('');
+  const filtro = useFiltro(linhas, (l) => l.nome, 'Buscar aluno', {
+    restringir: (l) => !situacao || l.situacao === situacao,
+    extra: <FiltroSituacao valor={situacao} opcoes={SITUACOES} aoEscolher={setSituacao} />,
+  });
+  const { ordenar, cabecalho } = useOrdenacao<Linha>({
+    nome: (l) => l.nome, b1: doBimestre(1), b2: doBimestre(2), b3: doBimestre(3), b4: doBimestre(4),
+    final: (l) => l.notaFinal, frequencia: (l) => l.frequencia.percentual, situacao: (l) => l.situacao,
+  }, 'nome');
 
   // Só a carga mais recente vale: uma resposta atrasada de outra turma é descartada.
   const carga = useRef(0);
@@ -92,10 +103,14 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
           {filtro.nadaEncontrado}
           <div className="tabela rolavel" tabIndex={0} role="region" aria-label="Quadro de notas"><table className="notas">
             <thead>
-              <tr><th>Aluno</th><th>1º</th><th>2º</th><th>3º</th><th>4º</th><th>Final</th><th>Frequência</th><th>Situação</th></tr>
+              <tr>
+                {cabecalho('nome', 'Aluno')}
+                {[1, 2, 3, 4].map((n) => cabecalho(`b${n}`, `${n}º`))}
+                {cabecalho('final', 'Final')}{cabecalho('frequencia', 'Frequência')}{cabecalho('situacao', 'Situação')}
+              </tr>
             </thead>
             <tbody>
-              {filtro.filtrados.map((l) => (
+              {ordenar(filtro.filtrados).map((l) => (
                 <tr key={l.alunoId}>
                   <td>{l.nome}</td>
                   {[1, 2, 3, 4].map((n) => {

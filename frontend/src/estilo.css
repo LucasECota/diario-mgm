@@ -158,6 +158,7 @@ input:user-invalid, select:user-invalid { border-color: var(--perigo); backgroun
 input[type='checkbox'] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--azul-600); cursor: pointer; }
 .seletor { max-width: 36rem; margin-bottom: 1rem; }
 .curto { max-width: 12rem; margin-bottom: 1rem; }
+.seletores { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; max-width: 36rem; margin-bottom: 1rem; }
 
 /* ---------- Alternadores (sub-abas em formato de controle segmentado) ---------- */
 .sub {
@@ -167,6 +168,14 @@ input[type='checkbox'] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--
 .sub button { background: transparent; border-color: transparent; min-height: 2.4rem; }
 .sub button:hover:not(:disabled) { background: rgb(255 255 255 / 60%); border-color: transparent; }
 .sub button[aria-pressed='true'] { background: #fff; color: var(--azul-900); box-shadow: 0 1px 4px rgb(11 42 91 / 18%); }
+
+/* Categorias de uma lista longa (turma, disciplina, ano…), com a quantidade em cada uma */
+.categorias { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin-top: 1.25rem; }
+.categorias + .categorias { margin-top: 0.6rem; }
+.categorias > span { font-weight: 700; font-size: 0.925rem; color: var(--azul-900); }
+.categorias .sub { margin: 0; }
+.categorias .total { font-size: 0.75rem; font-weight: 700; min-width: 1.6rem; padding: 0 0.35rem; border-radius: 999px; background: rgb(255 255 255 / 75%); color: var(--texto-suave); }
+.categorias button[aria-pressed='true'] .total { background: var(--azul-600); color: #fff; }
 
 /* ---------- Lista de presença ---------- */
 fieldset { border: 1px solid var(--borda); border-radius: var(--raio-p); padding: 0.5rem; margin: 0; }
@@ -201,7 +210,18 @@ ul.lista.rolavel { overflow-y: auto; }
 .rolavel thead th { position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 var(--borda); }
 .filtro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1.5rem; }
 .filtro label { flex: 1 1 16rem; max-width: 26rem; }
-.filtro span { color: var(--texto-suave); font-size: 0.9rem; }
+.filtro label.situacao { flex: 0 1 13rem; }
+.filtro > span { color: var(--texto-suave); font-size: 0.9rem; margin-left: auto; }
+.categorias + .filtro { margin-top: 0.75rem; }
+/* Cabeçalho que ordena: parece o título da coluna, mas é um botão */
+th button.ordenar {
+  min-height: 2rem; padding: 0.15rem 0.3rem; margin: -0.15rem -0.3rem; gap: 0.3rem;
+  background: transparent; border-color: transparent; color: inherit;
+  font: inherit; font-weight: 700; text-transform: inherit; letter-spacing: inherit;
+}
+th button.ordenar:hover:not(:disabled) { background: var(--azul-100); }
+th button.ordenar > span { min-width: 0.8rem; color: var(--azul-600); }
+th button.ordenar:not(:hover, :focus-visible) > span.inativa { visibility: hidden; }
 .filtro + .tabela, .filtro + .vazio { margin-top: 0.75rem; }
 fieldset .filtro { margin: 0 0.5rem 0.5rem; }
 .notas td:not(:first-child), .notas th:not(:first-child) { text-align: center; }

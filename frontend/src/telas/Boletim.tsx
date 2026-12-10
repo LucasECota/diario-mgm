@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, baixar, type Vinculo } from '../api';
 import { useAcao } from '../comum';
+import { OpcoesDeTurma, turmasDe } from '../listas';
 
 interface Aluno { alunoId: number; nome: string }
 
@@ -17,7 +18,7 @@ export function Boletim() {
     void executar(async () => setVinculos(await api<Vinculo[]>('GET', '/vinculos')));
   }, [executar]);
 
-  const turmas = [...new Map(vinculos.map((v) => [v.turmaId, `${v.turma} (${v.ano})`]))];
+  const turmas = turmasDe(vinculos);
 
   useEffect(() => {
     let valido = true;
@@ -36,7 +37,8 @@ export function Boletim() {
   async function gerar() {
     setGerando(true);
     const aluno = alunos.find((a) => String(a.alunoId) === alunoId);
-    const turma = turmas.find(([id]) => id === turmaId)?.[1] ?? 'turma';
+    const escolhida = turmas.find((t) => t.id === turmaId);
+    const turma = escolhida ? `${escolhida.nome} (${escolhida.ano})` : 'turma';
     await executar(() => baixar(
       `/documentos/boletim?turmaId=${turmaId}${aluno ? `&alunoId=${aluno.alunoId}` : ''}`,
       `boletim - ${aluno?.nome ?? turma}.pdf`,
@@ -59,7 +61,7 @@ export function Boletim() {
           Turma
           <select value={turmaId ?? ''} onChange={(e) => setTurmaId(Number(e.target.value) || null)} required>
             <option value="">Escolha…</option>
-            {turmas.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+            <OpcoesDeTurma turmas={turmas} />
           </select>
         </label>
         <label>

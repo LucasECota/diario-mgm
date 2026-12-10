@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type Vinculo } from './api';
+import { OpcoesDeTurma, turmasDe } from './listas';
 
 /** Executa uma ação e guarda a mensagem de erro ou de sucesso. */
 export function useAcao() {
@@ -26,23 +27,39 @@ export const valores = (evento: FormEvent<HTMLFormElement>) => {
   return Object.fromEntries(new FormData(evento.currentTarget)) as Record<string, string>;
 };
 
+/** Escolha em dois passos (turma, depois disciplina), para não listar todas as combinações de uma vez. */
 export function useVinculos() {
   const [vinculos, setVinculos] = useState<Vinculo[]>([]);
+  const [turmaId, setTurmaId] = useState<number | null>(null);
   const [escolhido, setEscolhido] = useState<number | null>(null);
   useEffect(() => {
     api<Vinculo[]>('GET', '/vinculos').then(setVinculos).catch(() => setVinculos([]));
   }, []);
   const atual = vinculos.find((v) => v.id === escolhido) ?? null;
+  const daTurma = vinculos.filter((v) => v.turmaId === turmaId);
+  const escolherTurma = (id: number | null) => {
+    setTurmaId(id);
+    const opcoes = vinculos.filter((v) => v.turmaId === id);
+    // Com uma disciplina só (comum para o professor), ela já vem escolhida.
+    setEscolhido(opcoes.length === 1 ? opcoes[0].id : null);
+  };
   const seletor = (
-    <label className="seletor">
-      Turma e disciplina
-      <select value={escolhido ?? ''} onChange={(e) => setEscolhido(Number(e.target.value) || null)}>
-        <option value="">Escolha…</option>
-        {vinculos.map((v) => (
-          <option key={v.id} value={v.id}>{v.turma} ({v.ano}) · {v.disciplina} · {v.professor}</option>
-        ))}
-      </select>
-    </label>
+    <div className="seletores">
+      <label>
+        Turma
+        <select value={turmaId ?? ''} onChange={(e) => escolherTurma(Number(e.target.value) || null)}>
+          <option value="">Escolha…</option>
+          <OpcoesDeTurma turmas={turmasDe(vinculos)} />
+        </select>
+      </label>
+      <label>
+        Disciplina
+        <select value={escolhido ?? ''} disabled={turmaId === null} onChange={(e) => setEscolhido(Number(e.target.value) || null)}>
+          <option value="">{turmaId === null ? 'Escolha a turma antes' : 'Escolha…'}</option>
+          {daTurma.map((v) => <option key={v.id} value={v.id}>{v.disciplina} · {v.professor}</option>)}
+        </select>
+      </label>
+    </div>
   );
   return { atual, seletor };
 }
