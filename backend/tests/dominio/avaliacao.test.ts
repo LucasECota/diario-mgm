@@ -102,10 +102,10 @@ describe('situação na disciplina: só a nota decide', () => {
 describe('situação juntando nota e frequência', () => {
   it.each([
     [60, true, 'aprovado'],
-    [60, false, 'reprovado por frequência'],
-    [100, false, 'reprovado por frequência'],
+    [60, false, 'reprovado'],
+    [100, false, 'reprovado'],
     [59, true, 'reprovado'],
-    [59, false, 'reprovado'], // reprovou pela nota; a frequência não muda o motivo
+    [59, false, 'reprovado'], // reprovado pela nota, com ou sem frequência
     [59, null, 'reprovado'],
     [60, null, 'em andamento'], // sem nenhuma chamada ainda
     [null, true, 'em andamento'],
@@ -117,10 +117,10 @@ describe('situação juntando nota e frequência', () => {
 });
 
 describe('resultado do ano', () => {
-  it('caso da Tainá: passou em todas pela nota, mas com 50% de frequência reprova por frequência', () => {
+  it('caso da Tainá: passou em todas pela nota, mas com 50% de frequência é reprovada', () => {
     const notas = [89, 88, 76, 87, 83, 81, 60, 72];
     expect(notas.map(situacaoDaNota)).toEqual(notas.map(() => 'aprovado'));
-    expect(situacaoNoAno(notas, false)).toBe('reprovado por frequência');
+    expect(situacaoNoAno(notas, false)).toBe('reprovado');
   });
 
   it.each([
@@ -129,7 +129,7 @@ describe('resultado do ano', () => {
     [[59, 70], false, 'reprovado'],
     [[59, null], true, 'reprovado'], // uma reprovação basta, mesmo com o resto em aberto
     [[70, null], true, 'em andamento'],
-    [[70, null], false, 'reprovado por frequência'],
+    [[70, null], false, 'reprovado'],
     [[null, null], false, 'em andamento'],
     [[70, 80], null, 'em andamento'],
     [[], true, 'em andamento'], // sem disciplina não há aprovação

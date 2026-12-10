@@ -34,16 +34,15 @@ describe('boletim', () => {
   it.each([
     ['aprovado', 'Resultado final: Aprovado', false],
     ['reprovado', 'Resultado final: Reprovado', true],
-    ['reprovado por frequência', 'Resultado final: Reprovado por frequência', true],
     ['em andamento', 'Resultado final: Em andamento', false],
   ] as const)('destaca o resultado final: %s', (resultado, texto, alerta) => {
     expect(boletim({ resultado }).destaque).toEqual({ texto, alerta });
   });
 
   it('reprovação por frequência não muda a situação dos componentes aprovados pela nota', () => {
-    const pagina = boletim({ disciplinas: [aprovada], resultado: 'reprovado por frequência' });
+    const pagina = boletim({ disciplinas: [aprovada], resultado: 'reprovado' });
     expect(pagina.tabela[1][6]).toEqual({ texto: 'Aprovado', alerta: false });
-    expect(pagina.destaque?.texto).toMatch(/Reprovado por frequência/);
+    expect(pagina.destaque?.texto).toBe('Resultado final: Reprovado');
   });
 
   it('mostra os dados do aluno e o que não foi informado', () => {
@@ -63,31 +62,29 @@ describe('histórico escolar', () => {
     ({ ano: n, turma: '6º B', frequencia, disciplinas, resultado });
   const linha = (tabela: { texto: string }[][], nome: string) => tabela.find((l) => l[0].texto === nome)!.slice(1);
 
-  it('cada nota traz a situação escrita, e a reprovada vem destacada', () => {
+  it('mostra só o número de cada nota, destacando a que fica abaixo de 60', () => {
     const { tabela } = montarHistorico(identificacao, [
       ano(2024, 'aprovado', [aprovada, { ...reprovada, total: 60, abaixo: false, situacao: 'aprovado' }]),
       ano(2025, 'reprovado', [aberta, reprovada]),
     ], emissao).paginas[0];
 
-    expect(linha(tabela, 'Artes')).toEqual([{ texto: '89', detalhe: 'Aprovado', alerta: false }, { texto: '-', alerta: false }]);
+    expect(linha(tabela, 'Artes')).toEqual([{ texto: '89', alerta: false }, { texto: '-', alerta: false }]);
     expect(linha(tabela, 'Ciências')).toEqual([
-      { texto: '60', detalhe: 'Aprovado', alerta: false }, { texto: '54', detalhe: 'Reprovado', alerta: true },
+      { texto: '60', alerta: false }, { texto: '54', alerta: true },
     ]);
-    expect(linha(tabela, 'História')[1]).toMatchObject({ texto: '20*', detalhe: 'Em andamento' });
+    expect(linha(tabela, 'História')[1]).toEqual({ texto: '20*', alerta: false });
   });
 
   it('a linha Resultado mostra o desfecho de cada ano', () => {
     const { tabela } = montarHistorico(identificacao, [
       ano(2022, 'aprovado', [aprovada]),
       ano(2023, 'reprovado', [reprovada]),
-      ano(2024, 'reprovado por frequência', [aprovada]),
       ano(2025, 'em andamento', [aberta]),
     ], emissao).paginas[0];
 
     expect(linha(tabela, 'Resultado')).toEqual([
       { texto: 'Aprovado', alerta: false },
       { texto: 'Reprovado', alerta: true },
-      { texto: 'Reprovado por frequência', alerta: true },
       { texto: 'Em andamento', alerta: false },
     ]);
   });
@@ -102,7 +99,7 @@ describe('histórico escolar', () => {
     const componentes = Array.from({ length: 12 }, (_, i) => ({ ...reprovada, disciplina: `Componente curricular ${i + 1}` }));
     const documento = montarHistorico(
       identificacao,
-      [2021, 2022, 2023, 2024, 2025].map((n) => ano(n, 'reprovado por frequência', componentes)),
+      [2021, 2022, 2023, 2024, 2025].map((n) => ano(n, 'reprovado', componentes)),
       emissao,
     );
     const pdf = (await new GeradorPdfMake().gerar(documento)).toString('latin1');

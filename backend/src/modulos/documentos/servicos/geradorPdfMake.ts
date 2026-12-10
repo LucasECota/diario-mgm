@@ -58,20 +58,18 @@ function quadro(campos: PaginaPdf['campos']) {
 }
 
 function tabela(linhas: PaginaPdf['tabela']) {
-  // Com células de duas linhas a tabela cresce: o respiro diminui para o documento caber em uma página.
-  const respiro = linhas.some((l) => l.some((c) => c.detalhe)) ? 1 : 3;
   return {
     margin: [0, 14, 0, 0],
     table: {
       headerRows: 1,
       widths: ['*', ...linhas[0].slice(1).map(() => 'auto')],
       body: linhas.map((linha, n) => linha.map((c, i) => ({
-        text: c.detalhe ? [c.texto, { text: `\n${c.detalhe}`, fontSize: 7.5 }] : c.texto,
+        text: c.texto,
         bold: n === 0 || c.alerta,
         color: n === 0 ? '#ffffff' : c.alerta ? VERMELHO : undefined,
         fillColor: n === 0 ? AZUL : n % 2 === 0 ? AZUL_CLARO : undefined,
         alignment: i === 0 ? 'left' : 'center',
-        margin: [2, respiro, 2, respiro],
+        margin: [2, 3, 2, 3],
       }))),
     },
     layout: bordas,

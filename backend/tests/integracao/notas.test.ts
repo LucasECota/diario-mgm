@@ -81,7 +81,7 @@ describe('notas e trilha de auditoria', () => {
     });
     const nas = (disciplinaId: number) => ({ turmaId: t.turmaId, disciplinaId });
 
-    it('caso da Tainá: aprovada em cada disciplina pela nota, reprovada só no resultado por frequência', async () => {
+    it('caso da Tainá: aprovada em cada disciplina pela nota, reprovada só no resultado, pela frequência', async () => {
       const [taina, colega] = t.alunos;
       for (const aluno of t.alunos) {
         await lancarNotas(c, t, aluno, [20, 21.5, 23, 24.5]); // 89
@@ -92,8 +92,8 @@ describe('notas e trilha de auditoria', () => {
       const linhas = await ano();
       const de = (id: number) => linhas.find((l: { alunoId: number }) => l.alunoId === id);
       expect(de(taina).frequencia.percentual).toBe(50);
-      expect(de(taina).situacaoNoAno).toBe('reprovado por frequência');
-      expect(de(taina).porDisciplina[t.disciplinaId]).toMatchObject({ notaFinal: 89, situacaoDaNota: 'aprovado', situacao: 'reprovado por frequência' });
+      expect(de(taina).situacaoNoAno).toBe('reprovado');
+      expect(de(taina).porDisciplina[t.disciplinaId]).toMatchObject({ notaFinal: 89, situacaoDaNota: 'aprovado', situacao: 'reprovado' });
       expect(de(taina).porDisciplina[segunda]).toMatchObject({ notaFinal: 60, situacaoDaNota: 'aprovado' });
       expect(de(colega)).toMatchObject({ situacaoNoAno: 'aprovado', frequencia: expect.objectContaining({ percentual: 75 }) });
     });

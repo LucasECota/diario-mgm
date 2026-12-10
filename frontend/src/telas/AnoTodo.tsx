@@ -4,14 +4,14 @@ import { Frequencia, Nota, Selo, useAcao, type ResumoFrequencia } from '../comum
 import { useFiltro } from '../filtro';
 import { FiltroSituacao, OpcoesDeTurma, turmasDe, useOrdenacao } from '../listas';
 
-interface Resultado { notaFinal: number | null; situacaoDaNota: string; bimestres: { valida: number }[] }
+interface Resultado { notaFinal: number | null; bimestres: { valida: number }[] }
 interface Linha {
   alunoId: number; nome: string; frequencia: ResumoFrequencia; situacaoNoAno: string;
   porDisciplina: Record<number, Resultado>;
 }
 
 const SITUACOES: [string, string][] = [
-  ['aprovado', 'Aprovados em todas'], ['reprovado', 'Reprovados (nota ou frequência)'], ['em andamento', 'Em andamento'],
+  ['aprovado', 'Aprovados em todas'], ['reprovado', 'Reprovados'], ['em andamento', 'Em andamento'],
 ];
 
 /** Soma dos bimestres já lançados. */
@@ -28,7 +28,7 @@ export function AnoTodo() {
   const disciplinas = vinculos.filter((v) => v.turmaId === turmaId);
 
   const filtro = useFiltro(linhas, (l) => l.nome, 'Buscar aluno', {
-    restringir: (l) => !situacao || l.situacaoNoAno.startsWith(situacao),
+    restringir: (l) => !situacao || l.situacaoNoAno === situacao,
     extra: <FiltroSituacao valor={situacao} opcoes={SITUACOES} aoEscolher={setSituacao} />,
   });
   const { ordenar, cabecalho } = useOrdenacao<Linha>({
@@ -95,7 +95,7 @@ export function AnoTodo() {
                       return (
                         <td key={d.disciplinaId}>
                           {r.notaFinal !== null
-                            ? <><strong><Nota valor={r.notaFinal} minimo={60} /></strong><br /><Selo texto={r.situacaoDaNota} /></>
+                            ? <strong><Nota valor={r.notaFinal} minimo={60} /></strong>
                             : <><Nota valor={parcial} minimo={r.bimestres.length * 15} /><br /><span className="dica">parcial ({r.bimestres.length}/4)</span></>}
                         </td>
                       );

@@ -1,6 +1,6 @@
 // Segredo do módulo Documentos: o layout do boletim (H05) e do histórico (H07).
 // Os valores chegam prontos dos outros módulos: aqui nada é recalculado, para o PDF ser igual ao sistema.
-import type { Situacao, SituacaoFinal } from '../../avaliacao/dominio/regras';
+import type { Situacao } from '../../avaliacao/dominio/regras';
 import type { CelulaPdf, DocumentoPdf, PaginaPdf } from './geradorPdf';
 
 export interface Identificacao {
@@ -34,7 +34,7 @@ export interface FrequenciaAnual {
 export interface AlunoNoBoletim extends Identificacao {
   frequencia: FrequenciaAnual;
   disciplinas: DisciplinaNoBoletim[];
-  resultado: SituacaoFinal;
+  resultado: Situacao;
 }
 
 export interface AnoNoHistorico {
@@ -42,7 +42,7 @@ export interface AnoNoHistorico {
   turma: string;
   frequencia: FrequenciaAnual;
   disciplinas: (Resultado & { disciplina: string })[];
-  resultado: SituacaoFinal;
+  resultado: Situacao;
 }
 
 /** O que não muda de um documento para outro. */
@@ -61,14 +61,13 @@ const resultado = (r: Resultado) =>
   celula(r.total === null ? '-' : `${numero(r.total)}${r.parcial ? '*' : ''}`, r.abaixo);
 const percentual = (f: FrequenciaAnual) => celula(f.percentual === null ? '-' : `${numero(f.percentual)}%`, f.abaixo);
 
-const RESULTADOS: Record<SituacaoFinal, string> = {
+const RESULTADOS: Record<Situacao, string> = {
   aprovado: 'Aprovado',
   reprovado: 'Reprovado',
-  'reprovado por frequência': 'Reprovado por frequência',
   'em andamento': 'Em andamento',
 };
-const reprovou = (s: SituacaoFinal) => s === 'reprovado' || s === 'reprovado por frequência';
-const situacaoEscrita = (s: SituacaoFinal) => celula(RESULTADOS[s], reprovou(s));
+const reprovou = (s: Situacao) => s === 'reprovado';
+const situacaoEscrita = (s: Situacao) => celula(RESULTADOS[s], reprovou(s));
 
 const identificacao = (a: Identificacao): [string, string][] => [
   ['Aluno(a)', a.nome],
@@ -112,11 +111,6 @@ export function montarBoletim(turma: string, ano: number, turno: string, alunos:
 /** Todos os anos do aluno na escola em uma tabela: disciplinas nas linhas, anos nas colunas. */
 export function montarHistorico(aluno: Identificacao, anos: AnoNoHistorico[], emissao: Emissao): DocumentoPdf {
   const disciplinas = [...new Set(anos.flatMap((a) => a.disciplinas.map((d) => d.disciplina)))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  /** A nota com a situação escrita embaixo, para não depender só da cor. */
-  const notaComSituacao = (d: Resultado): CelulaPdf => {
-    if (d.total === null) return celula('-');
-    return { ...resultado(d), detalhe: RESULTADOS[d.situacao], alerta: d.abaixo || reprovou(d.situacao) };
-  };
   return documento('HISTÓRICO ESCOLAR', emissao, [{
     campos: [...identificacao(aluno), ['Período', `${anos[0].ano} a ${anos[anos.length - 1].ano}`]],
     tabela: [
@@ -125,7 +119,7 @@ export function montarHistorico(aluno: Identificacao, anos: AnoNoHistorico[], em
         celula(nome),
         ...anos.map((a) => {
           const d = a.disciplinas.find((x) => x.disciplina === nome);
-          return d ? notaComSituacao(d) : celula('-');
+          return d ? resultado(d) : celula('-');
         }),
       ]),
       [celula('Frequência'), ...anos.map((a) => percentual(a.frequencia))],
@@ -133,7 +127,7 @@ export function montarHistorico(aluno: Identificacao, anos: AnoNoHistorico[], em
     ],
     observacoes: [
       'Notas do ano em uma escala de 0 a 100. Para aprovação: 60 pontos em cada componente e frequência mínima de 75%.',
-      'A situação de cada componente considera só a nota; a frequência vale para o resultado do ano.',
+      'A frequência não muda a nota de cada componente; ela vale para o resultado do ano.',
       '* Ano em andamento: soma parcial. Valores em vermelho estão abaixo do mínimo.',
     ],
   }], ASSINATURAS.slice(0, 2));

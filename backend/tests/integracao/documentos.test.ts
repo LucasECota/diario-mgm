@@ -65,16 +65,15 @@ describe('boletim e histórico em PDF', () => {
     return documento.paginas[0];
   };
   const gestao = { id: 1, login: 'coord.ficticia', nome: 'Coordenação', papel: 'gestao' as const };
-  const textos = (tabela: { texto: string; detalhe?: string }[][]) =>
-    tabela.slice(1).map((l) => l.map((x) => (x.detalhe ? `${x.texto} ${x.detalhe}` : x.texto)));
+  const textos = (tabela: { texto: string }[][]) => tabela.slice(1).map((l) => l.map((x) => x.texto));
 
-  it('boletim: aprovado em cada disciplina e reprovado por frequência no resultado final', async () => {
+  it('boletim: aprovado em cada disciplina e reprovado no resultado final pela frequência', async () => {
     const pagina = await conteudo((s) => s.gerarBoletim(gestao, t.turmaId, faltoso));
     expect(textos(pagina.tabela)).toEqual([
       ['Disciplina doc', '20', '21,5', '23', '24,5', '89', 'Aprovado'],
       ['Segunda disciplina', '15', '15', '15,5', '14,5', '60', 'Aprovado'],
     ]);
-    expect(pagina.destaque).toEqual({ texto: 'Resultado final: Reprovado por frequência', alerta: true });
+    expect(pagina.destaque).toEqual({ texto: 'Resultado final: Reprovado', alerta: true });
   });
 
   it('boletim: disciplina abaixo de 60 aparece reprovada, e o resultado final também', async () => {
@@ -84,8 +83,8 @@ describe('boletim e histórico em PDF', () => {
   });
 
   it.each([
-    ['reprovado por frequência', () => faltoso, ['89 Aprovado'], ['60 Aprovado'], '50%', 'Reprovado por frequência'],
-    ['reprovado por nota', () => semNota, ['60 Aprovado'], ['54 Reprovado'], '100%', 'Reprovado'],
+    ['reprovado pela frequência', () => faltoso, ['89'], ['60'], '50%', 'Reprovado'],
+    ['reprovado por nota', () => semNota, ['60'], ['54'], '100%', 'Reprovado'],
   ])('histórico de aluno %s', async (_caso, aluno, primeira, outra, frequencia, resultado) => {
     const pagina = await conteudo((s) => s.gerarHistorico(gestao, aluno()));
     expect(textos(pagina.tabela)).toEqual([

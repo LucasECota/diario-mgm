@@ -3,8 +3,6 @@
 
 export interface CelulaPdf {
   texto: string;
-  /** Segunda linha, menor: por exemplo, a situação embaixo da nota. */
-  detalhe?: string;
   /** Valor abaixo do mínimo: o adaptador destaca. */
   alerta?: boolean;
 }

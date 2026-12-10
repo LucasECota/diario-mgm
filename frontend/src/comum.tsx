@@ -66,7 +66,7 @@ export function useVinculos() {
 
 const TONS: Record<string, string> = {
   aprovado: 'bom', aprovada: 'bom', aberto: 'bom', presente: 'bom', ativo: 'bom',
-  reprovado: 'ruim', 'reprovado por frequência': 'ruim', recusada: 'ruim', falta: 'ruim',
+  reprovado: 'ruim', recusada: 'ruim', falta: 'ruim',
 };
 
 /** Estado em destaque; o texto sempre acompanha a cor. */

@@ -41,7 +41,7 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
   const { executar, mensagem } = useAcao();
   const [situacao, setSituacao] = useState('');
   const filtro = useFiltro(linhas, (l) => l.nome, 'Buscar aluno', {
-    restringir: (l) => !situacao || l.situacao.startsWith(situacao),
+    restringir: (l) => !situacao || l.situacao === situacao,
     extra: <FiltroSituacao valor={situacao} opcoes={SITUACOES} aoEscolher={setSituacao} />,
   });
   const { ordenar, cabecalho } = useOrdenacao<Linha>({

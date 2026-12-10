@@ -13,8 +13,6 @@ export interface NotaBimestre {
 }
 
 export type Situacao = 'em andamento' | 'aprovado' | 'reprovado';
-/** Resultado que também considera a frequência no ano. */
-export type SituacaoFinal = Situacao | 'reprovado por frequência';
 
 export function validarNota(valor: unknown, campo = 'nota'): number {
   if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > MAXIMO_BIMESTRE
@@ -56,22 +54,21 @@ export function situacaoDaNota(final: number | null): Situacao {
   return final >= MINIMO_FINAL ? 'aprovado' : 'reprovado';
 }
 
-/** Resultado do aluno na disciplina juntando nota e frequência. Quem tem nota, mas faltou demais, reprova por frequência. */
-export function situacao(final: number | null, atingeFrequencia: boolean | null): SituacaoFinal {
+/** Resultado do aluno na disciplina juntando nota e frequência. Quem tem nota, mas faltou demais, reprova. */
+export function situacao(final: number | null, atingeFrequencia: boolean | null): Situacao {
   const pelaNota = situacaoDaNota(final);
   if (pelaNota !== 'aprovado') return pelaNota;
   if (atingeFrequencia === null) return 'em andamento';
-  return atingeFrequencia ? 'aprovado' : 'reprovado por frequência';
+  return atingeFrequencia ? 'aprovado' : 'reprovado';
 }
 
 /**
  * Resultado do ano, dadas as notas finais das disciplinas (null para a incompleta):
- * reprovar por nota em uma basta; aprovado só quando passou em todas e tem a frequência mínima.
+ * reprovar em uma basta; aprovado só quando passou em todas e tem a frequência mínima.
  */
-export function situacaoNoAno(finais: (number | null)[], atingeFrequencia: boolean | null): SituacaoFinal {
+export function situacaoNoAno(finais: (number | null)[], atingeFrequencia: boolean | null): Situacao {
   const situacoes = finais.map((final) => situacao(final, atingeFrequencia));
   if (situacoes.includes('reprovado')) return 'reprovado';
-  if (situacoes.includes('reprovado por frequência')) return 'reprovado por frequência';
   return situacoes.length > 0 && situacoes.every((s) => s === 'aprovado') ? 'aprovado' : 'em andamento';
 }
 
