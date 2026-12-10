@@ -70,7 +70,7 @@ function colunas(entidade: string, anoAtual: number): Coluna[] {
 
 interface Grupo { valor: string; rotulo: string; contem: (r: Registro) => boolean }
 
-/** Categorias de cada cadastro; a primeira é a que abre. Disciplinas e salas são curtas e não têm. */
+/** Categorias de cada cadastro; a primeira é a que abre. Professores, disciplinas e salas são poucos e não têm. */
 function grupos(entidade: string, registros: Registro[]): { titulo: string; lista: Grupo[] } {
   const todos: Grupo = { valor: 'todos', rotulo: 'Todos', contem: () => true };
   switch (entidade) {
@@ -84,17 +84,6 @@ function grupos(entidade: string, registros: Registro[]): { titulo: string; list
           ...turmas.map(([id, nome]) => ({ valor: String(id), rotulo: nome, contem: (r: Registro) => r.turmaId === id })),
           { valor: 'sem', rotulo: 'Sem turma', contem: (r) => !ano || r.turmaAno !== ano },
           todos,
-        ],
-      };
-    }
-    case 'professores': {
-      const disciplinas = [...new Set(registros.flatMap(disciplinasDe))].sort(porNome);
-      return {
-        titulo: 'Disciplina',
-        lista: [
-          todos,
-          ...disciplinas.map((d) => ({ valor: d, rotulo: d, contem: (r: Registro) => disciplinasDe(r).includes(d) })),
-          { valor: 'sem', rotulo: 'Sem disciplina', contem: (r) => disciplinasDe(r).length === 0 },
         ],
       };
     }
