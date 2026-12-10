@@ -61,7 +61,7 @@ interface Secao { nome: string; icone: NomeIcone; descricao: string; gestao?: bo
 const SECOES: Secao[] = [
   { nome: 'Cadastros', icone: 'cadastros', descricao: 'Alunos, professores, turmas, disciplinas e salas.', gestao: true },
   { nome: 'Matrículas e vínculos', icone: 'vinculos', descricao: 'Coloque cada aluno em uma turma e defina o professor de cada disciplina.', gestao: true },
-  { nome: 'Contas', icone: 'contas', descricao: 'Quem pode entrar no sistema e com qual perfil.', gestao: true },
+  { nome: 'Contas', icone: 'contas', descricao: 'Quem pode entrar no sistema. Crie coordenadores e desative acessos.', gestao: true },
   { nome: 'Chamada', icone: 'chamada', descricao: 'Registre a presença de cada aula e consulte chamadas anteriores.' },
   { nome: 'Notas', icone: 'notas', descricao: 'Lance notas e acompanhe a situação dos alunos.' },
   { nome: 'Períodos', icone: 'periodos', descricao: 'Bimestres abertos, fechados e pedidos de liberação.' },

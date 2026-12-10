@@ -442,9 +442,14 @@ export function Contas() {
 
   return (
     <>
+      <p className="aviso">
+        Para cadastrar um <strong>professor</strong>, use <strong>Cadastros → Professores</strong>: o login dele é criado junto.
+        Aqui você cria apenas contas de coordenação.
+      </p>
+      <h3>Novo coordenador</h3>
       <form onSubmit={async (evento) => {
         const formulario = evento.currentTarget;
-        const corpo = valores(evento);
+        const corpo = { ...valores(evento), papel: 'gestao' };
         if (await executar(() => api('POST', '/acesso/usuarios', corpo), 'Conta criada.')) {
           formulario.reset();
           await carregar();
@@ -453,15 +458,10 @@ export function Contas() {
         <label>Nome<input name="nome" required /></label>
         <label>Login<input name="login" required autoComplete="off" /></label>
         <label>Senha<input name="senha" type="password" required minLength={6} autoComplete="new-password" /><span className="dica">Mínimo de 6 caracteres</span></label>
-        <label>Perfil
-          <select name="papel">
-            <option value="professor">Professor</option>
-            <option value="gestao">Coordenação (gestão)</option>
-          </select>
-        </label>
-        <button type="submit">Criar conta</button>
+        <button type="submit">Criar coordenador</button>
       </form>
       {mensagem}
+      <h3>Todas as contas</h3>
       {contas.length > 0 && (
         <>
           <Categorias
