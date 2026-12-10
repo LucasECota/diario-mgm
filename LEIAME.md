@@ -68,7 +68,7 @@ Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma cha
 ### Histórias implementadas
 
 - **H01 — Cadastros:** alunos, turmas (cada uma em uma sala livre no seu turno), disciplinas e salas (em **Cadastros**); professores e coordenadores (em **Equipe**, onde também se marcam as turmas de cada professor); matrícula por ano (em **Cadastros → Alunos**).
-- **H02 — Chamada:** uma por aula; correção pela gestão, com justificativa.
+- **H02 — Chamada:** uma por dia em cada turma e disciplina; correção pela gestão, com justificativa.
 - **H04 — Notas:** quatro bimestres de 25 pontos, recuperação, período fechado e liberação.
 - **H05 — Boletim em PDF:** de um aluno ou da turma toda.
 - **H07 — Histórico escolar em PDF:** todos os anos em que o aluno esteve matriculado.
@@ -91,7 +91,7 @@ As telas mostram só as turmas do ano letivo atual (o mais recente entre as turm
 ### Roteiro sugerido
 
 1. **H01:** entre como `coordenacao`. Em **Cadastros**, cadastre um aluno na turma de demonstração e busque pelo nome. Em **Equipe**, veja os professores e a coordenação (**Adicionar professor(a)** ou **Adicionar coordenador(a)** cria o cadastro e o login; em **Editar**, marque as turmas em que o professor leciona).
-2. **H02:** saia e entre como `prof.demo`. Em **Chamada**, escolha a turma, use a **aula 2**, marque uma falta e salve. Clique na chamada salva para ver presentes e faltosos.
+2. **H02:** saia e entre como `prof.demo`. Em **Chamada**, escolha a turma e uma **data anterior** a hoje (a de hoje já vem nos dados de demonstração), marque uma falta e salve. Clique na chamada salva para ver presentes e faltosos.
 3. **H04:** em **Notas**, altere a nota de um aluno. Lance, por exemplo, nota 10 e recuperação 20: o bimestre fica com 15. Veja também **Ano todo**.
 4. **Período fechado:** como `coordenacao`, feche um bimestre em **Períodos**. Como `prof.demo`, tente alterar a nota e peça a liberação em **Notas**. Como `coordenacao`, aprove. Como `prof.demo`, altere com justificativa.
 5. **H05:** como `coordenacao`, em **Notas → Boletim e histórico**, escolha a turma e um aluno (ou a turma toda) e clique em **Gerar boletim**.
