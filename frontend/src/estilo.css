@@ -69,7 +69,7 @@ button.pequeno { min-height: 2.25rem; padding: 0.25rem 0.8rem; font-size: 0.9rem
 /* ---------- Moldura: menu lateral + conteúdo ---------- */
 .moldura { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); min-height: 100vh; }
 .lateral {
-  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 0.85rem;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 0.85rem;
   background: linear-gradient(180deg, var(--azul-900), var(--azul-800)); color: #fff;
 }
 .marca-sistema { display: flex; align-items: center; gap: 0.75rem; padding: 0 0.35rem 1rem; border-bottom: 1px solid rgb(255 255 255 / 16%); }
@@ -77,13 +77,16 @@ button.pequeno { min-height: 2.25rem; padding: 0.25rem 0.8rem; font-size: 0.9rem
 .marca-sistema span { display: flex; flex-direction: column; line-height: 1.25; }
 .marca-sistema strong { font-size: 1.15rem; }
 .marca-sistema small { opacity: 0.8; font-size: 0.78rem; }
-.lateral nav { display: flex; flex-direction: column; gap: 0.25rem; overflow-y: auto; }
+.lateral nav { display: flex; flex-direction: column; flex: none; gap: 0.25rem; }
 .lateral nav button {
   justify-content: flex-start; gap: 0.75rem; text-align: left;
   background: transparent; border-color: transparent; color: #d6e3fa; font-weight: 500;
 }
 .lateral nav button:hover:not(:disabled) { background: rgb(255 255 255 / 10%); border-color: transparent; color: #fff; }
-.lateral nav button[aria-current='page'] { background: #fff; color: var(--azul-900); font-weight: 700; box-shadow: inset 4px 0 0 #f59e0b; }
+/* O item atual continua destacado mesmo com o mouse em cima */
+.lateral nav button[aria-current='page'], .lateral nav button[aria-current='page']:hover:not(:disabled) {
+  background: #fff; color: var(--azul-900); font-weight: 700;
+}
 .usuario {
   margin-top: auto; display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: center;
   padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 16%);
@@ -219,9 +222,8 @@ fieldset .filtro { margin: 0 0.5rem 0.5rem; }
 @media (max-width: 56rem) {
   .moldura { display: block; }
   .lateral { position: static; height: auto; gap: 0.75rem; padding: 0.85rem; }
-  .lateral nav { flex-direction: row; overflow-x: auto; padding-bottom: 0.25rem; }
+  .lateral nav { flex-direction: row; flex-wrap: wrap; }
   .lateral nav button { white-space: nowrap; flex: none; }
-  .lateral nav button[aria-current='page'] { box-shadow: inset 0 -4px 0 #f59e0b; }
   .usuario { margin-top: 0; grid-template-columns: auto 1fr auto; }
   .usuario .sair { grid-column: auto; }
   main { padding: 1.25rem 1rem 3rem; }
