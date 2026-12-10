@@ -13,6 +13,8 @@ export interface NotaBimestre {
 }
 
 export type Situacao = 'em andamento' | 'aprovado' | 'reprovado';
+/** Resultado que também considera a frequência no ano. */
+export type SituacaoFinal = Situacao | 'reprovado por frequência';
 
 export function validarNota(valor: unknown, campo = 'nota'): number {
   if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > MAXIMO_BIMESTRE
@@ -48,9 +50,29 @@ export function notaFinal(notas: number[]): number | null {
   return Math.round(centesimos / 100);
 }
 
-export function situacao(final: number | null, atingeFrequencia: boolean | null): Situacao {
-  if (final === null || atingeFrequencia === null) return 'em andamento';
-  return final >= MINIMO_FINAL && atingeFrequencia ? 'aprovado' : 'reprovado';
+/** Situação em uma disciplina: decidida só pela nota. A frequência é do ano todo e não entra aqui. */
+export function situacaoDaNota(final: number | null): Situacao {
+  if (final === null) return 'em andamento';
+  return final >= MINIMO_FINAL ? 'aprovado' : 'reprovado';
+}
+
+/** Resultado do aluno na disciplina juntando nota e frequência. Quem tem nota, mas faltou demais, reprova por frequência. */
+export function situacao(final: number | null, atingeFrequencia: boolean | null): SituacaoFinal {
+  const pelaNota = situacaoDaNota(final);
+  if (pelaNota !== 'aprovado') return pelaNota;
+  if (atingeFrequencia === null) return 'em andamento';
+  return atingeFrequencia ? 'aprovado' : 'reprovado por frequência';
+}
+
+/**
+ * Resultado do ano, dadas as notas finais das disciplinas (null para a incompleta):
+ * reprovar por nota em uma basta; aprovado só quando passou em todas e tem a frequência mínima.
+ */
+export function situacaoNoAno(finais: (number | null)[], atingeFrequencia: boolean | null): SituacaoFinal {
+  const situacoes = finais.map((final) => situacao(final, atingeFrequencia));
+  if (situacoes.includes('reprovado')) return 'reprovado';
+  if (situacoes.includes('reprovado por frequência')) return 'reprovado por frequência';
+  return situacoes.length > 0 && situacoes.every((s) => s === 'aprovado') ? 'aprovado' : 'em andamento';
 }
 
 export const bimestreAbaixo = (nota: number) => nota < MINIMO_BIMESTRE;

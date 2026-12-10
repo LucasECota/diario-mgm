@@ -1,5 +1,6 @@
 // Interface do módulo Documentos: gerarBoletim (H05) e gerarHistorico (H07).
 import { ErroNaoEncontrado, ErroValidacao } from '../../../erros';
+import { situacaoNoAno } from '../../avaliacao/dominio/regras';
 import type { AvaliacaoServico } from '../../avaliacao/servicos/avaliacaoServico';
 import type { CadastroServico } from '../../cadastro/servicos/cadastroServico';
 import type { FrequenciaServico } from '../../frequencia/servicos/frequenciaServico';
@@ -69,18 +70,19 @@ export class BoletimServico {
     const alunos: AlunoNoBoletim[] = [];
     for (const { id } of matriculados) {
       const [primeira] = await this.cadastro.matriculasDoAluno(id);
+      const linhas = quadros.map((q) => ({ disciplina: q.disciplina, ...q.alunos.find((l) => l.alunoId === id)! }));
       alunos.push({
         ...(await this.identificacao(id, primeira.ano)),
         frequencia: await this.frequenciaDoAno(id, ano),
-        disciplinas: quadros.map((q) => {
-          const linha = q.alunos.find((l) => l.alunoId === id)!;
+        resultado: situacaoNoAno(linhas.map((l) => l.notaFinal), linhas[0].frequencia.atingeMinimo),
+        disciplinas: linhas.map((linha) => {
           return {
-            disciplina: q.disciplina,
+            disciplina: linha.disciplina,
             bimestres: [1, 2, 3, 4].map((n) => {
               const b = linha.bimestres.find((x) => x.bimestre === n);
               return b ? { nota: b.valida, abaixo: b.abaixo } : null;
             }),
-            total: linha.total, parcial: linha.notaFinal === null, abaixo: linha.abaixo, situacao: linha.situacao,
+            total: linha.total, parcial: linha.notaFinal === null, abaixo: linha.abaixo, situacao: linha.situacaoDaNota,
           };
         }),
       });
@@ -96,14 +98,18 @@ export class BoletimServico {
 
     const anos: AnoNoHistorico[] = [];
     for (const m of matriculas) {
+      const linhas = (await this.quadros(usuario, m.turmaId)).flatMap((q) => {
+        const l = q.alunos.find((x) => x.alunoId === alunoId);
+        return l ? [{ disciplina: q.disciplina, ...l }] : [];
+      });
       anos.push({
         ano: m.ano,
         turma: m.turma,
         frequencia: await this.frequenciaDoAno(alunoId, m.ano),
-        disciplinas: (await this.quadros(usuario, m.turmaId)).flatMap((q) => {
-          const l = q.alunos.find((x) => x.alunoId === alunoId);
-          return l ? [{ disciplina: q.disciplina, total: l.total, parcial: l.notaFinal === null, abaixo: l.abaixo, situacao: l.situacao }] : [];
-        }),
+        resultado: situacaoNoAno(linhas.map((l) => l.notaFinal), linhas[0]?.frequencia.atingeMinimo ?? null),
+        disciplinas: linhas.map((l) => ({
+          disciplina: l.disciplina, total: l.total, parcial: l.notaFinal === null, abaixo: l.abaixo, situacao: l.situacaoDaNota,
+        })),
       });
     }
     return this.gerador.gerar(montarHistorico(await this.identificacao(alunoId, matriculas[0].ano), anos, emissao()));

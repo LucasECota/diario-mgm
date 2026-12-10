@@ -1,11 +1,13 @@
 // Interface do módulo Avaliação: lancarNota e situação da turma.
-import { ErroValidacao } from '../../../erros';
+import { ErroPermissao, ErroValidacao } from '../../../erros';
 import { inteiro, objeto } from '../../../validacao';
 import type { Usuario } from '../../acesso/dominio/usuario';
 import type { CadastroServico } from '../../cadastro/servicos/cadastroServico';
 import type { FrequenciaServico } from '../../frequencia/servicos/frequenciaServico';
 import type { HistoricoServico } from '../../historico-auditoria/servicos/historicoServico';
-import { BIMESTRES, bimestreAbaixo, notaDoBimestre, notaFinal, situacao, totalDoAno, validarLancamento } from '../dominio/regras';
+import {
+  BIMESTRES, bimestreAbaixo, notaDoBimestre, notaFinal, situacao, situacaoDaNota, situacaoNoAno, totalDoAno, validarLancamento,
+} from '../dominio/regras';
 import type { NotaRepositorio } from '../repositorio/notaRepositorio';
 
 const comoTexto = (n: number | null | undefined) => (n === null || n === undefined ? null : String(n));
@@ -64,9 +66,28 @@ export class AvaliacaoServico {
       const frequencia = await this.frequencia.frequenciaDoAluno(aluno.id, ano);
       return {
         alunoId: aluno.id, nome: aluno.nome, bimestres, notaFinal: final, frequencia,
+        situacaoDaNota: situacaoDaNota(final),
         situacao: situacao(final, frequencia.atingeMinimo),
         ...totalDoAno(bimestres.map((b) => b.valida)),
       };
     }));
+  }
+
+  /** A turma em todas as disciplinas a que o usuário tem acesso, com o resultado do ano de cada aluno. */
+  async anoDaTurma(usuario: Usuario, turmaId: number) {
+    const vinculos = (await this.cadastro.vinculosDe(usuario)).filter((v) => v.turmaId === turmaId);
+    if (vinculos.length === 0 && usuario.papel !== 'gestao') throw new ErroPermissao('Essa turma não é sua.');
+    const quadros = await Promise.all(vinculos.map(async (v) => ({
+      disciplinaId: v.disciplinaId,
+      linhas: await this.quadroDaTurma(usuario, turmaId, v.disciplinaId),
+    })));
+    // Todos os quadros trazem os mesmos alunos: os matriculados na turma.
+    return (quadros[0]?.linhas ?? []).map(({ alunoId, nome, frequencia }) => {
+      const porDisciplina = Object.fromEntries(
+        quadros.map((q) => [q.disciplinaId, q.linhas.find((l) => l.alunoId === alunoId)!]),
+      );
+      const finais = Object.values(porDisciplina).map((l) => l.notaFinal);
+      return { alunoId, nome, frequencia, porDisciplina, situacaoNoAno: situacaoNoAno(finais, frequencia.atingeMinimo) };
+    });
   }
 }

@@ -14,5 +14,8 @@ export function avaliacaoRotas(servico: AvaliacaoServico, login: RequestHandler)
     const turmaId = inteiro(req.query.turmaId, 'turma');
     res.json(await servico.quadroDaTurma(usuarioDe(req), turmaId, inteiro(req.query.disciplinaId, 'disciplina')));
   });
+  rotas.get('/ano', login, async (req, res) => {
+    res.json(await servico.anoDaTurma(usuarioDe(req), inteiro(req.query.turmaId, 'turma')));
+  });
   return rotas;
 }
