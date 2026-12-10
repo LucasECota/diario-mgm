@@ -41,6 +41,7 @@ export function App() {
   if (!usuario) {
     return (
       <main>
+        <img className="brasao-entrada" src="/brasao.png" alt="Brasão da Escola Municipal Murillo Garcia Moreira" width={160} height={160} />
         <h1 style={{ textAlign: 'center' }}>DiárioMGM</h1>
         <Entrada aoEntrar={(u) => { setAba(''); setUsuario(u); }} />
       </main>
@@ -53,6 +54,7 @@ export function App() {
       <a className="pular" href="#conteudo">Pular para o conteúdo</a>
       <header className="topo">
         <div className="topo-conteudo">
+          <img className="brasao-topo" src="/brasao.png" alt="Brasão da escola" width={48} height={48} />
           <h1>DiárioMGM</h1>
           <span className="quem">{usuario.nome}<small>{usuario.papel === 'gestao' ? 'Coordenação' : 'Professor'}</small></span>
           <button onClick={() => { definirToken(null); setUsuario(null); }}>Sair</button>
