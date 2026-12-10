@@ -2,7 +2,9 @@
 
 Sistema escolar da Escola Municipal Murillo Garcia Moreira: chamada, frequência, notas, boletim em PDF, alocação de salas e horários e histórico completo do aluno. Projeto da disciplina CSI410 – Engenharia de Software II (UFOP), de Lucas Emanuel Cota Carneiro.
 
-**Situação (incremento 1):** cadastros com matrícula e vínculo de professor (H01), chamada por aula com correção pela gestão (H02) e lançamento de notas com recuperação, fechamento de período e liberação (H04), com login por perfil. As decisões estão em [`docs/adr`](docs/adr).
+Para instalar e testar, siga o [LEIAME](LEIAME.md).
+
+**Situação:** cadastros com matrícula e vínculo de professor (H01), chamada por aula com correção pela gestão (H02) lançamento de notas com recuperação, fechamento de período e liberação (H04) e boletim em PDF (H05), com login por perfil. As decisões estão em [`docs/adr`](docs/adr).
 
 ### Regras implementadas
 
@@ -60,7 +62,7 @@ backend/
       historico-auditoria/  # auditoria, períodos fechados e liberações
       acesso/           # login e perfis
       alocacao/         # vazio por enquanto
-      documentos/       # interface GeradorPdf (dominio) e adaptador do pdfmake (servicos), ainda vazio
+      documentos/       # boletim em PDF (H05): interface GeradorPdf e adaptador do pdfmake
     migrations/         # migrations do Knex (alunos; auditoria e usuário de banco sem UPDATE/DELETE)
     app.ts  servidor.ts  migrar.ts  config.ts
   tests/                # dominio, integracao, arquitetura

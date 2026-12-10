@@ -1,0 +1,94 @@
+# LEIAME – DiárioMGM
+
+- **Sistema:** DiárioMGM
+- **Cliente:** Dalvelene Cota Carneiro, vice-diretora da Escola Municipal Murillo Garcia Moreira
+- **Equipe:** Lucas Emanuel Cota Carneiro
+- **Disciplina:** CSI410 — Engenharia de Software II — 2026/2
+
+## Acesso e instalação
+
+Repositório: <https://github.com/LucasECota/diario-mgm>
+
+**Requisitos:** um computador com [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows ou macOS) ou Docker com Compose (Linux), cerca de 3 GB livres em disco e internet na primeira execução. Portas 8080, 3000 e 5433 livres.
+
+**Passo a passo:**
+
+1. Instale o Docker e deixe-o aberto.
+2. Baixe o projeto: `git clone https://github.com/LucasECota/diario-mgm.git` (ou baixe o ZIP pelo GitHub e extraia).
+3. Entre na pasta: `cd diario-mgm`
+4. Suba o sistema (a primeira vez leva alguns minutos):
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+5. Carregue os dados fictícios de demonstração.
+
+   Linux, macOS ou Prompt de Comando do Windows:
+
+   ```bash
+   docker compose exec -T api node --input-type=module < scripts/dados-ficticios.mjs
+   ```
+
+   PowerShell:
+
+   ```powershell
+   Get-Content -Raw -Encoding UTF8 scripts/dados-ficticios.mjs | docker compose exec -T api node --input-type=module
+   ```
+
+6. Abra <http://localhost:8080>.
+
+Para desligar: `docker compose stop`. Para apagar também os dados: `docker compose down -v`.
+
+## Como executar os testes
+
+Requisitos adicionais: Node.js 24.
+
+```bash
+docker compose up -d db
+cd backend
+npm ci
+set -a && . ../.env.example && set +a
+npm run test:cobertura
+```
+
+Pipeline: <https://github.com/LucasECota/diario-mgm/actions>
+
+## Como testar o sistema
+
+### Dados fictícios (depois do passo 5)
+
+| Perfil | Login | Senha |
+|---|---|---|
+| Gestão (coordenação) | `coordenacao` | `troque-esta-senha` |
+| Professor | `prof.demo` | `professor123` |
+
+Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma chamada. São senhas de demonstração: troque-as em qualquer uso real (`GESTAO_LOGIN` e `GESTAO_SENHA` no arquivo `.env`).
+
+### Histórias implementadas
+
+- **H01 — Cadastros:** alunos, professores, turmas, disciplinas e salas; matrícula por ano; vínculo de professor.
+- **H02 — Chamada:** uma por aula; correção pela gestão, com justificativa.
+- **H04 — Notas:** quatro bimestres de 25 pontos, recuperação, período fechado e liberação.
+- **H05 — Boletim em PDF:** de um aluno ou da turma toda.
+
+### Roteiro sugerido
+
+1. **H01:** entre como `coordenacao`. Em **Cadastros**, cadastre um aluno e busque pelo nome. Em **Matrículas e vínculos**, matricule-o na turma de demonstração.
+2. **H02:** saia e entre como `prof.demo`. Em **Chamada**, escolha a turma, use a **aula 2**, marque uma falta e salve. Clique na chamada salva para ver presentes e faltosos.
+3. **H04:** em **Notas**, altere a nota de um aluno. Lance, por exemplo, nota 10 e recuperação 20: o bimestre fica com 15. Veja também **Ano todo**.
+4. **Período fechado:** como `coordenacao`, feche um bimestre em **Períodos**. Como `prof.demo`, tente alterar a nota e peça a liberação em **Notas**. Como `coordenacao`, aprove. Como `prof.demo`, altere com justificativa.
+5. **H05:** como `coordenacao`, em **Notas → Boletim em PDF**, escolha a turma e um aluno (ou a turma toda) e gere o arquivo.
+
+## Limitações conhecidas
+
+- Não implementados: alerta de frequência (H03), alocação de salas e horários (H06), histórico completo de todos os anos (H07), importação de planilhas e acesso de responsáveis.
+- As salas são cadastradas, mas não são ligadas às turmas.
+- A senha mínima é de 6 caracteres.
+- Os testes automatizados cobrem o cadastro de alunos, a auditoria e as regras de dependência; as regras de notas, frequência, chamada e boletim ainda não têm testes próprios.
+- A lista de pedidos de liberação consulta tabelas de outros módulos, em desacordo com a regra de dependência da arquitetura.
+- Não há HTTPS nem rotina de backup: o sistema é para uso local.
+
+## Contato
+
+Lucas Emanuel Cota Carneiro — <https://github.com/LucasECota>
