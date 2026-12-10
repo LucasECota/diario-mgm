@@ -41,7 +41,7 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
             <span>{p.bimestre}º bimestre</span>
             <Selo texto={p.fechado ? 'fechado' : 'aberto'} />
             {gestao && (
-              <button className="pequeno" onClick={() => {
+              <button className={`pequeno ${p.fechado ? 'positivo' : 'alerta'}`} onClick={() => {
                 const pergunta = p.fechado ? 'Reabrir' : 'Fechar';
                 if (window.confirm(`${pergunta} o ${p.bimestre}º bimestre de ${ano}?`)) void agir('/historico/periodos', 'PUT', { ano, bimestre: p.bimestre, fechado: !p.fechado });
               }}>
@@ -70,7 +70,7 @@ export function Periodos({ usuario }: { usuario: Usuario }) {
             )}
             {gestao && l.situacao === 'pendente' && (
               <>
-                <button className="pequeno" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: true })}><Icone nome="aprovar" />Aprovar</button>
+                <button className="pequeno positivo" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: true })}><Icone nome="aprovar" />Aprovar</button>
                 <button className="pequeno perigo" onClick={() => void agir(`/historico/liberacoes/${l.id}`, 'PATCH', { aprovar: false })}><Icone nome="cancelar" />Recusar</button>
               </>
             )}

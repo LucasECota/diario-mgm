@@ -271,16 +271,16 @@ export function Cadastros() {
               <td className="acoes">
                 <div>
                   {entidade === 'alunos' && Boolean(r.turma) && (
-                    <button className="pequeno" aria-label={`Histórico escolar de ${r.nome}`} onClick={() => void executar(
+                    <button className="pequeno documento" aria-label={`Histórico escolar de ${r.nome}`} onClick={() => void executar(
                       () => baixar(`/documentos/historico?alunoId=${r.id}`, `histórico - ${r.nome}.pdf`),
                       'Histórico gerado. Confira os downloads do navegador.',
                     )}><Icone nome="documento" />Histórico</button>
                   )}
-                  <button className="pequeno" aria-label={`Editar ${r.nome}`} onClick={() => {
+                  <button className="pequeno editar" aria-label={`Editar ${r.nome}`} onClick={() => {
                     setEditando(r);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}><Icone nome="editar" />Editar</button>
-                  <button className={`pequeno ${r.ativo ? 'alerta' : ''}`} onClick={async () => {
+                  <button className={`pequeno ${r.ativo ? 'alerta' : 'positivo'}`} onClick={async () => {
                     if (r.ativo && !window.confirm(`Inativar "${r.nome}"? Nada é apagado e dá para reativar depois.`)) return;
                     await executar(async () => {
                       await api('PATCH', `/${entidade}/${r.id}`, { ativo: !r.ativo });

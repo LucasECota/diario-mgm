@@ -62,8 +62,15 @@ button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button[type='submit'], button.principal { background: var(--azul-600); border-color: var(--azul-600); color: #fff; box-shadow: 0 2px 6px rgb(18 89 184 / 30%); }
 button[type='submit']:hover:not(:disabled), button.principal:hover:not(:disabled) { background: var(--azul-700); border-color: var(--azul-700); }
-button.perigo { color: var(--perigo); border-color: #e3b4b5; }
-button.perigo:hover:not(:disabled) { background: var(--perigo-claro); border-color: var(--perigo); }
+/* Botões de ação preenchidos: a cor indica o tipo, e o texto e o ícone dizem o que fazem. */
+button.perigo { color: var(--perigo); background: var(--perigo-claro); border-color: #e9a3a5; }
+button.perigo:hover:not(:disabled) { background: #fad4d5; border-color: var(--perigo); }
+button.editar { color: var(--azul-800); background: var(--azul-100); border-color: #9dbbea; }
+button.editar:hover:not(:disabled) { background: #c6dbf9; border-color: var(--azul-600); }
+button.documento { color: #5b2a86; background: #f1e6fb; border-color: #c9a6e6; }
+button.documento:hover:not(:disabled) { background: #e5d1f7; border-color: #5b2a86; }
+button.positivo { color: var(--sucesso); background: var(--sucesso-claro); border-color: #93cda8; }
+button.positivo:hover:not(:disabled) { background: #ccebd6; border-color: var(--sucesso); }
 /* Âmbar para ações que dá para desfazer (inativar); vermelho fica para o que não tem volta. */
 button.alerta { color: var(--atencao); background: var(--atencao-claro); border-color: #e0b354; }
 button.alerta:hover:not(:disabled) { background: #ffe6a8; border-color: var(--atencao); }

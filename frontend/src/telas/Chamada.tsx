@@ -132,8 +132,8 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
             <legend>Marque quem está presente</legend>
             <div className="resumo">
               <span aria-live="polite">{linhas.filter((l) => l.presente).length} de {linhas.length} presentes</span>
-              <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: true })))}><Icone nome="todos" />Todos presentes</button>
-              <button type="button" className="pequeno" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: false })))}><Icone nome="remover" />Todos ausentes</button>
+              <button type="button" className="pequeno positivo" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: true })))}><Icone nome="todos" />Todos presentes</button>
+              <button type="button" className="pequeno perigo" onClick={() => setLinhas(linhas.map((l) => ({ ...l, presente: false })))}><Icone nome="remover" />Todos ausentes</button>
             </div>
             {alunos.campo}
             {alunos.nadaEncontrado}
@@ -167,7 +167,7 @@ export function Chamada({ usuario }: { usuario: Usuario }) {
                   <span aria-hidden="true">{vista?.aulaId === a.id ? '▾' : '▸'}</span>
                   {a.data.split('-').reverse().join('/')} · aula {a.numero}
                 </button>
-                {gestao && <button className="pequeno" onClick={() => void abrir(a)}><Icone nome="editar" />Corrigir</button>}
+                {gestao && <button className="pequeno editar" onClick={() => void abrir(a)}><Icone nome="editar" />Corrigir</button>}
                 {vista?.aulaId === a.id && <Detalhe linhas={vista.linhas} />}
               </li>
             ))}

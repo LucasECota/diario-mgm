@@ -299,13 +299,13 @@ export function Equipe({ usuario }: { usuario: Usuario }) {
                     <td className="acoes">
                       <div>
                         {p.professor && (
-                          <button className="pequeno" aria-label={`Editar ${p.nome}`} onClick={() => {
+                          <button className="pequeno editar" aria-label={`Editar ${p.nome}`} onClick={() => {
                             setFormulario(p.professor!);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}><Icone nome="editar" />Editar</button>
                         )}
                         <button
-                          className={`pequeno ${p.ativo ? 'alerta' : ''}`} aria-label={`${p.ativo ? 'Desativar' : 'Reativar'} ${p.nome}`}
+                          className={`pequeno ${p.ativo ? 'alerta' : 'positivo'}`} aria-label={`${p.ativo ? 'Desativar' : 'Reativar'} ${p.nome}`}
                           disabled={propria && p.ativo} title={propria && p.ativo ? 'Você não pode desativar a própria conta' : undefined}
                           onClick={() => alternarAtivo(p)}
                         ><Icone nome={p.ativo ? 'bloquear' : 'reativar'} />{p.ativo ? 'Desativar' : 'Reativar'}</button>
