@@ -94,9 +94,7 @@ function PorDisciplina({ usuario }: { usuario: Usuario }) {
               <select name="bimestre">{[1, 2, 3, 4].map((b) => <option key={b}>{b}</option>)}</select>
             </label>
             <label>Nota do bimestre<input name="nota" inputMode="decimal" required placeholder="De 0 a 25. Ex.: 14,5" autoComplete="off" pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" /></label>
-            <label>Nota da prova de recuperação<input name="recuperacao" inputMode="decimal" placeholder="Deixe vazio se não fez" autoComplete="off" pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" aria-describedby="sobre-recuperacao" />
-              <span className="dica" id="sobre-recuperacao">Substitui a nota do bimestre abaixo de 15. O máximo que passa a valer é 15.</span>
-            </label>
+            <label>Nota da prova de recuperação<input name="recuperacao" inputMode="decimal" placeholder="Deixe vazio se não fez" autoComplete="off" pattern="\d{1,2}([.,]\d{1,2})?" title="De 0 a 25, com até 2 casas decimais" /></label>
             <label>Justificativa (período fechado)<input name="justificativa" /></label>
             <button type="submit"><Icone nome="salvar" />Salvar nota</button>
           </form>
