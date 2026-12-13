@@ -11,6 +11,8 @@
 
 O DiárioMGM é um sistema web feito para a coordenação e os professores da escola. A **coordenação** cadastra alunos, turmas e a equipe, corrige chamadas, controla o fechamento dos bimestres e emite os documentos. O **professor** faz a chamada e lança as notas das próprias turmas. Alunos e responsáveis não têm acesso.
 
+**Versão atual:** [v1.0](https://github.com/LucasECota/diario-mgm/releases/tag/v1.0), com as notas da versão e o pacote para instalação.
+
 Projeto da disciplina CSI410 – Engenharia de Software II (UFOP), de Lucas Emanuel Cota Carneiro. A cliente é Dalvelene Cota Carneiro, vice-diretora da escola.
 
 > **Dados fictícios:** o sistema lida com menores de idade. Nunca use nomes ou dados reais de alunos em testes, exemplos, seeds ou commits. Todos os nomes que aparecem nas imagens abaixo são inventados.
