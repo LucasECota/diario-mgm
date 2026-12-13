@@ -63,12 +63,12 @@ Pipeline: <https://github.com/LucasECota/diario-mgm/actions>
 | Gestão (coordenação) | `coordenacao` | `troque-esta-senha` |
 | Professor | `prof.demo` | `professor123` |
 
-Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma chamada. São senhas de demonstração: troque-as em qualquer uso real (`GESTAO_LOGIN` e `GESTAO_SENHA` no arquivo `.env`).
+Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma chamada. São senhas de demonstração. Em qualquer uso real, defina `GESTAO_LOGIN` e `GESTAO_SENHA` no arquivo `.env` **antes da primeira subida**: a conta inicial só é criada se o login ainda não existir, e o sistema não tem troca de senha.
 
 ### Histórias implementadas
 
 - **H01 — Cadastros:** alunos, turmas (cada uma em uma sala livre no seu turno), disciplinas e salas (em **Cadastros**); professores e coordenadores (em **Equipe**, onde também se marcam as turmas de cada professor); matrícula por ano (em **Cadastros → Alunos**).
-- **H02 — Chamada:** uma por dia em cada turma e disciplina; correção pela gestão, com justificativa.
+- **H02 — Chamada:** feita pelo professor, uma por dia em cada turma e disciplina (até 10 por turma no dia); correção pela gestão, com justificativa.
 - **H04 — Notas:** quatro bimestres de 25 pontos, recuperação, período fechado e pedido de alteração à coordenação.
 - **H05 — Boletim em PDF:** de um aluno ou da turma toda.
 - **H07 — Histórico escolar em PDF:** todos os anos em que o aluno esteve matriculado.
@@ -86,7 +86,7 @@ Turma **6º Demonstração**, com 5 alunos, notas dos quatro bimestres e uma cha
 
 Cada exclusão fica registrada na auditoria (quem excluiu e o quê), que continua sem poder ser alterada ou apagada.
 
-As telas mostram só as turmas do ano letivo atual (o mais recente entre as turmas cadastradas). Os anos anteriores aparecem no histórico escolar de cada aluno, gerado em **Notas → Boletim e histórico** ou pelo botão **Histórico** em **Cadastros → Alunos**.
+As telas mostram só as turmas do ano letivo atual (o mais recente entre as turmas cadastradas); a página **Períodos** é a exceção e usa o ano do calendário. Os anos anteriores aparecem no histórico escolar de cada aluno, gerado em **Notas → Boletim e histórico** ou pelo botão **Histórico** em **Cadastros → Alunos**.
 
 ### Roteiro sugerido
 
@@ -101,7 +101,12 @@ As telas mostram só as turmas do ano letivo atual (o mais recente entre as turm
 
 - Não implementados: alerta de frequência (H03), alocação de salas e horários (H06), importação de planilhas e acesso de responsáveis.
 - Cada turma pode ter uma sala fixa por ano letivo e turno, mas não há grade de horários nem troca de sala por aula. A capacidade da sala não é comparada com o número de alunos, e inativar uma sala não a retira das turmas que já a usam.
-- A senha mínima é de 6 caracteres.
+- A senha mínima é de 6 caracteres. Não há troca nem redefinição de senha, nem para a coordenação, e não há bloqueio após tentativas de login erradas.
+- Não há transferência de turma no mesmo ano letivo: cada aluno tem uma única matrícula por ano.
+- O histórico escolar de um aluno inativo sai sem as notas (só frequência e resultado). Para emiti-lo completo, reative o aluno antes.
+- Se uma disciplina fica sem professor na turma (turma desmarcada em **Equipe**), as notas dela deixam de aparecer nas telas, no boletim e no histórico até que um professor seja vinculado de novo. As notas continuam gravadas.
+- A página **Períodos** só controla os bimestres do ano do calendário, mesmo que o ano letivo das turmas seja outro.
+- A auditoria não tem tela: a consulta é feita pela API (`GET /historico/auditoria`).
 - Os testes automatizados cobrem as regras de domínio e a API; as telas (front-end) não têm testes automatizados.
 - A lista de pedidos de liberação consulta tabelas de outros módulos, em desacordo com a regra de dependência da arquitetura.
 - Não há HTTPS nem rotina de backup: o sistema é para uso local.
