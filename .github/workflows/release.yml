@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  # Mesmas verificações do CI: instala, compila e testa com o PostgreSQL.
+  verificar:
+    uses: ./.github/workflows/ci.yml
+
+  publicar:
+    needs: verificar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # git archive leva só arquivos versionados: sem node_modules e sem .env.
+      - name: Empacotar
+        run: >-
+          git archive --format=zip
+          --prefix="diario-mgm-$GITHUB_REF_NAME/"
+          --output="diario-mgm-$GITHUB_REF_NAME.zip"
+          HEAD
+          backend frontend docker scripts docs docker-compose.yml .env.example LEIAME.md README.md
+
+      - name: Criar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME"
+          "diario-mgm-$GITHUB_REF_NAME.zip"
+          --verify-tag
+          --title "DiárioMGM $GITHUB_REF_NAME"
+          --notes-file "docs/notas-$GITHUB_REF_NAME.md"
