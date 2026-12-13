@@ -305,4 +305,4 @@ Decisões registradas:
 
 ## Uso de IA
 
-O código, os testes (inclusive a escolha dos casos de teste) e a documentação deste repositório foram produzidos com o Claude Code, como declarado nos pull requests a partir do incremento 1. As capturas de tela e as animações deste README também foram geradas com ele, a partir do sistema em execução com dados fictícios.
+O código, os testes e a documentação deste repositório foram produzidos com o Claude Code. As capturas de tela e as animações deste README também foram geradas com ele, a partir do sistema em execução com dados fictícios.
